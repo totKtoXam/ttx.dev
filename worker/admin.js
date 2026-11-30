@@ -1543,11 +1543,58 @@ export function renderAdminHtml(statuses, session) {
       renderCards();
     });
 
-    document.getElementById('themeToggle').addEventListener('click', () => {
-      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', next);
-      try { localStorage.setItem('ttx:admin-theme', next); } catch {}
+    // 3-позиционная тема: system -> light -> dark
+    const THEME_ORDER = ['system', 'light', 'dark'];
+    const THEME_META = {
+      system: {
+        label: 'Системная',
+        svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+      },
+      light: {
+        label: 'Светлая',
+        svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>',
+      },
+      dark: {
+        label: 'Тёмная',
+        svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+      },
+    };
+    const elThemeBtn = document.getElementById('themeToggle');
+    const osLightMedia = window.matchMedia('(prefers-color-scheme: light)');
+
+    function getThemePref() {
+      try {
+        const s = localStorage.getItem('ttx:admin-theme');
+        if (s === 'light' || s === 'dark') return s;
+      } catch {}
+      return 'system';
+    }
+
+    function applyTheme(pref) {
+      const resolved = pref === 'system'
+        ? (tgApp && tgApp.colorScheme ? tgApp.colorScheme : (osLightMedia.matches ? 'light' : 'dark'))
+        : pref;
+      document.documentElement.setAttribute('data-theme', resolved);
+      const meta = THEME_META[pref] || THEME_META.system;
+      elThemeBtn.innerHTML = meta.svg;
+      elThemeBtn.title = 'Тема: ' + meta.label;
+      elThemeBtn.setAttribute('aria-label', 'Тема: ' + meta.label);
+    }
+
+    applyTheme(getThemePref());
+    osLightMedia.addEventListener?.('change', () => { if (getThemePref() === 'system') applyTheme('system'); });
+    tgApp?.onEvent?.('themeChanged', () => { if (getThemePref() === 'system') applyTheme('system'); });
+
+    elThemeBtn.addEventListener('click', () => {
+      const cur = getThemePref();
+      const next = THEME_ORDER[(THEME_ORDER.indexOf(cur) + 1) % THEME_ORDER.length];
+      try {
+        if (next === 'system') localStorage.removeItem('ttx:admin-theme');
+        else localStorage.setItem('ttx:admin-theme', next);
+      } catch {}
+      applyTheme(next);
       tgApp?.HapticFeedback?.impactOccurred('light');
+      showToast('Тема: ' + THEME_META[next].label.toLowerCase());
     });
 
     document.getElementById('refreshBtn').addEventListener('click', () => {
