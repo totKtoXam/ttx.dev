@@ -12,7 +12,7 @@
     "run_worker_first": ["/api/*"]
   },
   "vars": {
-    "ALLOWED_ORIGINS": "https://totktoxam.github.io",
+    "ALLOWED_ORIGINS": "https://totktoxam.github.io, https://ttxdev.ttx-dev.workers.dev",
     "MAX_FILE_MB": "10"
   },
   "ratelimits": [
