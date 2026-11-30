@@ -1,15 +1,15 @@
 /*
- * Приём заявок с сайта ttx.dev и пересылка в Telegram.
+ * Приём заявок с сайта ttx.dev (/api/brief) и пересылка в Telegram.
  *
- * Сайт статический, поэтому токен бота хранить на нём нельзя. Форма отправляется
- * сюда, в Cloudflare Worker, а токен лежит в секретах воркера.
+ * Работает в одном Cloudflare Worker вместе со статикой сайта (см. корневой wrangler.jsonc).
+ * Статика отдаётся напрямую с CDN, а запросы к /api/* попадают сюда.
  *
- * Настройки (wrangler.toml и секреты):
+ * Настройки (wrangler.jsonc и секреты):
  *   BOT_TOKEN        секрет, токен бота от @BotFather
  *   CHAT_ID          секрет, куда слать заявки (ваш id или id группы)
- *   ALLOWED_ORIGINS  адреса сайта через запятую, с которых принимаем заявки
+ *   ALLOWED_ORIGINS  дополнительные адреса через запятую (свой же домен разрешён автоматически)
  *   MAX_FILE_MB      лимит одного файла, по умолчанию 10
- *   LIMITER          необязательная привязка Rate Limiting: не больше 5 заявок в минуту с одного IP
+ *   LIMITER          привязка Rate Limiting: не больше 5 заявок в минуту с одного IP
  */
 
 const LIMITS = { name: 120, company: 160, email: 160, phone: 80, message: 5000, estimate: 1000, language: 40 };
@@ -18,9 +18,15 @@ const TG_TEXT_MAX = 4096;
 
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname !== '/api/brief') {
+      return env.ASSETS ? env.ASSETS.fetch(request) : json({ ok: false, error: 'not_found' }, 404);
+    }
+
     const origin = request.headers.get('Origin') || '';
-    const allowed = allowedOrigin(origin, env);
-    const cors = allowed ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
+    const sameOrigin = origin === url.origin || (!origin && request.headers.get('Sec-Fetch-Site') === 'same-origin');
+    const allowed = sameOrigin || allowedOrigin(origin, env);
+    const cors = allowed && origin ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
 
     if (request.method === 'OPTIONS') {
       return new Response(null, {
@@ -78,7 +84,7 @@ export default {
         files.unshift({ file: new File([text], 'zayavka.txt', { type: 'text/plain' }), caption: 'Полный текст заявки' });
       }
     } catch (e) {
-      console.error('sendMessage', e.message);
+      console.error({ event: 'sendMessage_failed', error: e.message });
       return json({ ok: false, error: 'telegram' }, 502, cors);
     }
 
@@ -92,7 +98,7 @@ export default {
       try {
         await tg('sendDocument', body);
       } catch (e) {
-        console.error('sendDocument', e.message);
+        console.error({ event: 'sendDocument_failed', file: file.name || caption, error: e.message });
         await tg('sendMessage', {
           chat_id: env.CHAT_ID,
           text: '⚠️ Не удалось переслать файл «' + (file.name || caption) + '»: ' + e.message + '. Попросите клиента прислать его ещё раз.',

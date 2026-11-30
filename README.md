@@ -23,14 +23,15 @@
 | `assets/js/data.js` | Тексты КП, цены, коэффициенты, проекты |
 | `assets/js/app.js` | Рендер, калькулятор, тема, форма ТЗ |
 | `assets/js/pdf.js` | Генерация PDF (pdfmake, грузится по требованию) |
-| `worker/` | Cloudflare Worker: принимает заявки и пересылает в Telegram |
+| `worker/index.js` | Обработчик `/api/brief`: принимает заявки и пересылает в Telegram |
+| `wrangler.jsonc` | Единый конфиг Cloudflare Worker (статика сайта + `/api/brief`) |
 | `assets/css/style.css` | Стили, светлая и тёмная тема |
 
 ## Как поменять
 
 - **Цены и коэффициенты** — `assets/js/data.js` (`complexity`, `users`, `data`, `extras`). Сайт и PDF пересчитываются сами.
 - **Контакты** — `assets/js/config.js` → `contacts`. Пустые поля на сайте не показываются.
-- **Приём заявок** — бот и воркер настраиваются один раз по инструкции в [`worker/README.md`](worker/README.md), затем адрес воркера вписывается в `formEndpoint` в `config.js`.
+- **Приём заявок** — секреты Telegram-бота настраиваются один раз по инструкции в [`worker/README.md`](worker/README.md).
 
 ## Локальный запуск
 
