@@ -197,23 +197,13 @@ async function handleWebhook(request, env) {
     return json({ ok: false, error: 'json' }, 400, {});
   }
 
-  // Текстовые команды боту: переход к заявке, подтверждение входа и /admin
+  // Текстовые команды боту: подтверждение входа и /admin
   const msg = update && update.message;
   if (msg && msg.chat && typeof msg.text === 'string') {
     const text = msg.text.trim();
     const fromId = msg.from ? String(msg.from.id) : '';
     const fromName = msg.from ? [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ') : '';
     const tg = telegram(env);
-
-    const orderMatch = text.match(/^\/start\s+order_(\d+)$/);
-    if (orderMatch && (!env.CHAT_ID || String(msg.chat.id) === String(env.CHAT_ID))) {
-      await tg('sendMessage', {
-        chat_id: String(msg.chat.id),
-        text: '📎 Заявка с прикреплённым файлом выше — нажми на цитату, чтобы перейти к ней.',
-        reply_parameters: { message_id: Number(orderMatch[1]), allow_sending_without_reply: false },
-      }).catch(() => {});
-      return json({ ok: true }, 200, {});
-    }
 
     const loginMatch = text.match(/^\/start\s+login_([a-f0-9]{16,64})$/i);
     if (loginMatch) {
@@ -505,8 +495,8 @@ async function handleAdmin(request, env, url) {
     const { results } = await env.DB.prepare(
       'SELECT id, chat_id, message_id, status, payload_json, files_json, history_json, created_at, updated_at FROM orders ORDER BY created_at DESC LIMIT 200'
     ).all();
-    const botUsername = await getBotUsername(env);
-    const orders = (results || []).map((row) => formatOrderForAdmin(row, botUsername));
+    const botId = getBotId(env);
+    const orders = (results || []).map((row) => formatOrderForAdmin(row, botId));
     return json({ ok: true, orders }, 200, ADMIN_HEADERS);
   }
 
@@ -571,9 +561,9 @@ async function handleAdmin(request, env, url) {
       history_json: JSON.stringify(history),
       updated_at: now,
     };
-    const botUsername = await getBotUsername(env);
+    const botId = getBotId(env);
     return json(
-      { ok: true, telegram_synced: telegramSynced, order: formatOrderForAdmin(updatedRow, botUsername) },
+      { ok: true, telegram_synced: telegramSynced, order: formatOrderForAdmin(updatedRow, botId) },
       200,
       ADMIN_HEADERS
     );
@@ -582,7 +572,7 @@ async function handleAdmin(request, env, url) {
   return json({ ok: false, error: 'not_found' }, 404, ADMIN_HEADERS);
 }
 
-function formatOrderForAdmin(row, botUsername) {
+function formatOrderForAdmin(row, botId) {
   const payload = JSON.parse(row.payload_json);
   const f = payload.f || {};
   const country = payload.country || '';
@@ -605,8 +595,13 @@ function formatOrderForAdmin(row, botUsername) {
     files: savedFiles.map(({ field, name, size, caption }) => ({ field, name, size, caption })),
     history,
     tags: buildHashtags({ f, country, est, files: savedFiles, status: curStatus }),
-    telegram_url: buildTelegramMessageUrl(row.chat_id, row.message_id, botUsername),
+    telegram_url: buildTelegramMessageUrl(row.chat_id, row.message_id, botId),
   };
+}
+
+function getBotId(env) {
+  const m = String(env.BOT_TOKEN || '').match(/^(\d+):/);
+  return m ? m[1] : '';
 }
 
 let cachedBotUsername = null;
@@ -623,17 +618,17 @@ async function getBotUsername(env) {
   return cachedBotUsername;
 }
 
-function buildTelegramMessageUrl(chatId, messageId, botUsername) {
+function buildTelegramMessageUrl(chatId, messageId, botId) {
   const cid = String(chatId || '');
   const mid = Number(messageId);
   if (!cid || !mid) return '';
-  // Супергруппа или канал (-100xxxxxxxxxx) -> прямая ссылка на сообщение
+  // Супергруппа или канал (-100xxxxxxxxxx) -> прямая веб-ссылка на сообщение
   if (cid.startsWith('-100') && cid.length > 4) {
     return `https://t.me/c/${cid.slice(4)}/${mid}`;
   }
-  // Личный чат с ботом -> deep link на бота с переходом к сообщению
-  if (botUsername) {
-    return `https://t.me/${botUsername}?start=order_${mid}`;
+  // Личный чат с ботом -> прямой deep-link без отправки /start в чат
+  if (botId) {
+    return `tg://openmessage?user_id=${botId}&message_id=${mid}`;
   }
   return '';
 }
