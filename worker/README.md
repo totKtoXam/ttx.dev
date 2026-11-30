@@ -1,12 +1,12 @@
 # Приём заявок в Telegram
 
-Форма на сайте отправляет заявку в этот Cloudflare Worker, а он пересылает её в Telegram: текст заявки сообщением, файл ТЗ и PDF-расчёт ответом на него. Токен бота хранится в секретах воркера и на сайт не попадает.
+Сайт и обработчик заявок работают в **одном** Cloudflare Worker (`ttxdev`, конфиг в корневом [`wrangler.jsonc`](../wrangler.jsonc)):
+- Статика сайта из `./dist` отдаётся напрямую с CDN Cloudflare.
+- Запросы формы на `/api/brief` попадают в `worker/index.js`, который пересылает текст заявки, файл ТЗ и PDF-расчёт в Telegram. Токен бота хранится в секретах воркера и на сайт не попадает.
 
-Всё бесплатно: на бесплатном тарифе Cloudflare 100 тысяч запросов в сутки, банковская карта не нужна.
+Воркер принимает заявки со своего же домена автоматически (и дополнительно с адресов из `ALLOWED_ORIGINS`), не больше 5 заявок в минуту с одного IP.
 
-Воркер принимает заявки только с адресов из `ALLOWED_ORIGINS` и не больше 5 в минуту с одного IP.
-
-## Настройка, один раз
+## Настройка секретов (один раз)
 
 ### 1. Бот
 
@@ -15,25 +15,25 @@
 3. Узнайте свой chat id: напишите боту [@userinfobot](https://t.me/userinfobot), он ответит числом `Id`.
    Если заявки должны приходить в группу, добавьте бота в группу, напишите там что-нибудь и откройте в браузере `https://api.telegram.org/bot<ТОКЕН>/getUpdates`: id группы отрицательный, вида `-100...`.
 
-### 2. Воркер
+### 2. Секреты в Cloudflare
 
-Нужен Node.js. В папке `worker`:
+Задайте секреты `BOT_TOKEN` и `CHAT_ID` в панели Cloudflare (**Workers & Pages → ttxdev → Settings → Variables and Secrets**) либо из корня проекта через терминал:
 
 ```bash
-npx wrangler login                 # откроется браузер, войдите в Cloudflare или зарегистрируйтесь
-npx wrangler secret put BOT_TOKEN  # вставьте токен бота
-npx wrangler secret put CHAT_ID    # вставьте chat id
-npx wrangler deploy
+npx wrangler login
+npx wrangler secret put BOT_TOKEN
+npx wrangler secret put CHAT_ID
 ```
 
-`wrangler deploy` напечатает адрес вида `https://ttx-brief.<имя>.workers.dev`.
+### 3. Сборка и деплой
 
-### 3. Сайт
-
-Впишите этот адрес в `assets/js/config.js` → `formEndpoint` и опубликуйте сайт. Отправьте тестовую заявку: она должна прийти боту.
+В Cloudflare Workers Builds:
+- **Build command:** `mkdir -p dist && cp -r *.html assets vizitka dist`
+- **Deploy command:** `npx wrangler deploy`
+- **Preview command:** `npx wrangler preview`
 
 ## Если что-то поменялось
 
-- **Сайт переехал на свой домен.** Добавьте адрес в `ALLOWED_ORIGINS` в `wrangler.toml` через запятую, например `"https://totktoxam.github.io, https://ttx.dev"`, и снова `npx wrangler deploy`.
-- **Токен утёк или надо сменить.** В @BotFather `/revoke`, затем `npx wrangler secret put BOT_TOKEN` с новым токеном. Сайт трогать не нужно.
-- **Заявки не приходят.** `npx wrangler tail` показывает запросы и ошибки воркера в реальном времени.
+- **Подключили свой домен (например, `ttx.dev`).** Ничего менять в конфиге не нужно: запросы с того же домена на `/api/brief` разрешены автоматически.
+- **Токен утёк или надо сменить.** В @BotFather `/revoke`, затем обновите секрет `BOT_TOKEN`.
+- **Заявки не приходят.** `npx wrangler tail` в корне проекта показывает запросы и ошибки воркера в реальном времени.

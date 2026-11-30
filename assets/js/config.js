@@ -18,12 +18,11 @@ window.TTX_CONFIG = {
   },
 
   /*
-   * Куда уходят заявки с ТЗ: адрес Cloudflare Worker из папки worker/
-   * (вида https://ttx-brief.<имя>.workers.dev). Воркер пересылает заявку и файлы
-   * в Telegram, токен бота хранится только у него.
+   * Куда уходят заявки с ТЗ. Сайт и обработчик заявок живут в одном Cloudflare Worker,
+   * поэтому достаточно относительного пути /api/brief (токен бота лежит в секретах воркера).
    * Пока адрес пустой, форма предлагает написать в Telegram напрямую.
    */
-  formEndpoint: 'https://ttx-brief.kham-b-13-09.workers.dev',
+  formEndpoint: '/api/brief',
 
   maxUploadMb: 10,
 };
