@@ -21,6 +21,7 @@
     }
   ],
   "vars": {
+    "ADMIN_TG_IDS": "757051459,7131529507",
     "ALLOWED_ORIGINS": "https://totktoxam.github.io, https://ttxdev.ttx-dev.workers.dev",
     "MAX_FILE_MB": "10"
   },
