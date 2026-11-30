@@ -1,16 +1,25 @@
 {
-  // Единый воркер: статика сайта (./dist) и приём заявок в Telegram (/api/brief).
+  // Единый воркер: статика сайта (./dist), приём заявок (/api/brief), webhook Telegram (/tg-webhook) и админка (/admin).
   // Секреты задаются в настройках воркера или командами:
   //   npx wrangler secret put BOT_TOKEN
   //   npx wrangler secret put CHAT_ID
+  //   npx wrangler secret put WEBHOOK_SECRET
+  //   npx wrangler secret put ADMIN_TG_IDS   (опционально, если админов несколько или заявки в группе)
   "name": "ttxdev",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/admin", "/admin/*", "/tg-webhook"]
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ttxdev-db",
+      "database_id": "8c13f5c2-e2dd-4277-b217-11fe1e9c322a"
+    }
+  ],
   "vars": {
     "ALLOWED_ORIGINS": "https://totktoxam.github.io, https://ttxdev.ttx-dev.workers.dev",
     "MAX_FILE_MB": "10"
