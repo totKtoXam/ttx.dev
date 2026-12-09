@@ -702,33 +702,8 @@
     });
   }
 
-  // Светлая и тёмная тема. Пока посетитель не выбрал сам, следуем настройке системы.
-  function wireTheme() {
-    var btn = $('#themeBtn');
-    if (!btn) return;
-    var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-    function current() {
-      var set = document.documentElement.getAttribute('data-theme');
-      if (set === 'light' || set === 'dark') return set;
-      return mq && mq.matches ? 'dark' : 'light';
-    }
-    function label() {
-      var text = t(current() === 'dark' ? 'js.themeToLight' : 'js.themeToDark');
-      btn.setAttribute('aria-label', text);
-      btn.setAttribute('title', text);
-    }
-    btn.addEventListener('click', function () {
-      var next = current() === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
-      store.set('theme', next);
-      label();
-    });
-    if (mq) {
-      var onChange = function () { label(); };
-      if (mq.addEventListener) mq.addEventListener('change', onChange); else if (mq.addListener) mq.addListener(onChange);
-    }
-    label();
-  }
+  // Сайт всегда работает в тёмной теме.
+  function wireTheme() {}
 
   /*
    * Услуги: три слайда. Листаются сами, полоска над слайдом заполняется
@@ -907,9 +882,6 @@
     });
     document.documentElement.addEventListener('mouseleave', function () { brk = true; });
     setColor();
-    if ('MutationObserver' in window) new MutationObserver(setColor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    var dark = matchMedia('(prefers-color-scheme: dark)');
-    if (dark.addEventListener) dark.addEventListener('change', setColor);
     size();
     window.addEventListener('resize', size);
   }

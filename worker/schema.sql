@@ -24,3 +24,16 @@ CREATE TABLE IF NOT EXISTS auth_tokens (
 );
 
 CREATE INDEX IF NOT EXISTS idx_auth_tokens_expires ON auth_tokens(expires_at);
+
+CREATE TABLE IF NOT EXISTS leaderboard (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nickname TEXT NOT NULL,
+  score INTEGER NOT NULL,
+  kills INTEGER NOT NULL DEFAULT 0,
+  wave INTEGER NOT NULL DEFAULT 1,
+  country TEXT DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_leaderboard_score
+  ON leaderboard (score DESC, kills DESC, created_at ASC);
