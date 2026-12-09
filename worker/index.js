@@ -39,6 +39,9 @@ export default {
     if (url.pathname === '/api/brief') {
       return handleBrief(request, env, url);
     }
+    if (url.pathname === '/api/scores' || url.pathname === '/scores') {
+      return handleScores(request, env, url);
+    }
     if (url.pathname === '/tg-webhook') {
       return handleWebhook(request, env);
     }
@@ -1102,4 +1105,138 @@ function json(data, status, headers) {
     status,
     headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' },
   });
+}
+
+/* ---------- Таблица рекордов мини-игры (/api/scores) ---------- */
+
+let leaderboardReady = false;
+
+async function ensureLeaderboardTable(db) {
+  if (leaderboardReady) return;
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS leaderboard (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nickname TEXT NOT NULL,
+        score INTEGER NOT NULL,
+        kills INTEGER NOT NULL DEFAULT 0,
+        wave INTEGER NOT NULL DEFAULT 1,
+        country TEXT DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`
+    )
+    .run();
+  await db
+    .prepare(
+      `CREATE INDEX IF NOT EXISTS idx_leaderboard_score
+       ON leaderboard (score DESC, kills DESC, created_at ASC)`
+    )
+    .run();
+  leaderboardReady = true;
+}
+
+async function handleScores(request, env, url) {
+  const origin = request.headers.get('Origin') || '';
+  const sameOrigin = origin === url.origin || (!origin && request.headers.get('Sec-Fetch-Site') === 'same-origin');
+  const allowed = sameOrigin || allowedOrigin(origin, env);
+  const cors = allowed && origin ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
+
+  if (request.method === 'OPTIONS') {
+    return new Response(null, {
+      status: allowed ? 204 : 403,
+      headers: {
+        ...cors,
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Max-Age': '86400',
+      },
+    });
+  }
+
+  if (!env.DB) return json({ ok: false, error: 'db_not_configured' }, 503, cors);
+
+  try {
+    await ensureLeaderboardTable(env.DB);
+  } catch (e) {
+    return json({ ok: false, error: 'db_init_error' }, 500, cors);
+  }
+
+  if (request.method === 'GET') {
+    try {
+      const { results } = await env.DB.prepare(
+        `SELECT id, nickname, score, kills, wave, created_at
+         FROM leaderboard
+         ORDER BY score DESC, kills DESC, created_at ASC
+         LIMIT 15`
+      ).all();
+      return json({ ok: true, scores: results || [] }, 200, cors);
+    } catch (e) {
+      return json({ ok: false, error: 'db_error' }, 500, cors);
+    }
+  }
+
+  if (request.method === 'POST') {
+    if (!allowed) return json({ ok: false, error: 'origin' }, 403, cors);
+
+    if (env.LIMITER) {
+      const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+      const { success } = await env.LIMITER.limit({ key: 'score:' + ip });
+      if (!success) return json({ ok: false, error: 'rate' }, 429, cors);
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch (e) {
+      return json({ ok: false, error: 'json' }, 400, cors);
+    }
+
+    const rawNick = str(body && body.nickname).replace(/[\r\n\t<>]/g, '').slice(0, 20);
+    const nickname = rawNick || 'Пилот';
+    const score = Math.max(0, Math.min(9999999, Math.floor(Number(body && body.score) || 0)));
+    const kills = Math.max(0, Math.min(99999, Math.floor(Number(body && body.kills) || 0)));
+    const wave = Math.max(1, Math.min(999, Math.floor(Number(body && body.wave) || 1)));
+    const country = (request.cf && request.cf.country) || '';
+
+    if (score <= 0) return json({ ok: false, error: 'invalid_score' }, 400, cors);
+
+    try {
+      const ins = await env.DB.prepare(
+        `INSERT INTO leaderboard (nickname, score, kills, wave, country)
+         VALUES (?1, ?2, ?3, ?4, ?5)`
+      )
+        .bind(nickname, score, kills, wave, country)
+        .run();
+
+      const insertedId = ins && ins.meta ? ins.meta.last_row_id : null;
+
+      const rankRow = await env.DB.prepare(
+        `SELECT COUNT(*) + 1 AS rank FROM leaderboard WHERE score > ?1`
+      )
+        .bind(score)
+        .first();
+
+      const { results } = await env.DB.prepare(
+        `SELECT id, nickname, score, kills, wave, created_at
+         FROM leaderboard
+         ORDER BY score DESC, kills DESC, created_at ASC
+         LIMIT 15`
+      ).all();
+
+      return json(
+        {
+          ok: true,
+          id: insertedId,
+          rank: rankRow ? rankRow.rank : 1,
+          scores: results || [],
+        },
+        200,
+        cors
+      );
+    } catch (e) {
+      return json({ ok: false, error: 'db_error' }, 500, cors);
+    }
+  }
+
+  return json({ ok: false, error: 'method' }, 405, cors);
 }

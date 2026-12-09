@@ -24,5 +24,5 @@
 
   window.TTX_LANG = lang;
   // скрипт подключается синхронно, поэтому словарь выполнится раньше i18n.js
-  if (lang !== 'ru') document.write('<script src="assets/js/i18n/' + lang + '.js"><\/script>');
+  if (lang !== 'ru') document.write('<script src="' + (window.TTX_BASE || '') + 'assets/js/i18n/' + lang + '.js"><\/script>');
 })();
