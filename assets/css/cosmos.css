@@ -675,13 +675,38 @@ body.page-v3 {
   }
 }
 
-/* Desktop right contacts rail keeps cosmic glass look on ultra-wide screens */
+/* Desktop left contacts rail keeps cosmic glass look & 1-column layout on ultra-wide screens */
 @media (min-width: 1700px) and (min-height: 700px) {
   .page-v3 #contacts {
-    background: rgba(11, 15, 29, 0.64);
+    width: 308px;
+    padding: 18px 16px;
+    overflow: visible;
+    background: rgba(11, 15, 29, 0.72);
     border-color: rgba(150, 170, 255, 0.2);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
+  }
+
+  .page-v3 #contacts .contacts {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 4.6rem !important;
+  }
+
+  .page-v3 #contacts .contacts li {
+    grid-template-columns: 20px 28px minmax(0, 1fr) 28px;
+    column-gap: 5px;
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: 10px;
+  }
+
+  .page-v3 #contacts .contacts li a {
+    font-size: 0.875rem;
+  }
+
+  .page-v3 #contacts .contacts__cta {
+    margin-top: 3.6rem !important;
   }
 }
 
