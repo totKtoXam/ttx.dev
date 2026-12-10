@@ -550,6 +550,34 @@ import * as THREE from 'three';
       topbar.appendChild(garland);
     }
 
+    // Подсказка у кнопки «Запуск»: появляется один раз за сессию и прячется сама
+    const eggTip = document.getElementById('eggTip');
+    const launchBtn = document.getElementById('v3LaunchBtn');
+    if (eggTip && launchBtn) {
+      let seen = false;
+      try { seen = sessionStorage.getItem('ttx-egg-tip') === '1'; } catch (e) { /* приватный режим */ }
+      let hideTimer = 0;
+      const hideTip = () => {
+        if (eggTip.hidden) return;
+        clearTimeout(hideTimer);
+        eggTip.classList.add('is-leaving');
+        setTimeout(() => { eggTip.hidden = true; eggTip.classList.remove('is-leaving'); }, 260);
+        try { sessionStorage.setItem('ttx-egg-tip', '1'); } catch (e) { /* приватный режим */ }
+      };
+      if (!seen) {
+        setTimeout(() => {
+          if (document.body.classList.contains('is-matrix-active')) return;
+          eggTip.hidden = false;
+          hideTimer = setTimeout(hideTip, 9000);
+        }, 2500);
+      }
+      eggTip.addEventListener('click', (e) => {
+        hideTip();
+        if (!e.target.closest('.egg-tip__close')) launchBtn.click();
+      });
+      launchBtn.addEventListener('click', hideTip);
+    }
+
     // Unified Launch Easter Egg Popup Menu
     const eggLauncher = document.getElementById('eggLauncher');
     const eggToggle = document.getElementById('eggToggleBtn');

@@ -363,6 +363,8 @@
   // "01 Launch" easter egg: the Matrix space mini-game
   game: {
     launch: 'Launch',
+    tip: 'Psst… whatever you do, don’t press this button',
+    tipClose: 'Hide hint',
     launchAria: 'Launch the secret Matrix mini-game',
     dialogAria: 'Matrix, a space mini-game',
     hud: { score: 'SCORE', credits: 'CREDITS', combo: 'COMBO', wave: 'WAVE', shield: 'SHIELD', emp: 'EMP [RMB/E]', focus: 'FOCUS [SHIFT]', best: 'BEST' },
