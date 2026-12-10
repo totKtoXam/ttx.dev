@@ -142,7 +142,9 @@ async function handleBrief(request, env, url) {
   }
 
   const now = Math.floor(Date.now() / 1000);
+  const attr = parseAttribution(form.get('attribution'));
   const payload = { f, country: (request.cf && request.cf.country) || '', createdAt: now };
+  if (attr) payload.attr = attr;
   const history = [{ status: 'new', at: now }];
   const richMessage = buildRichMessage({
     payload,
@@ -604,6 +606,61 @@ async function handleAdmin(request, env, url) {
   return json({ ok: false, error: 'not_found' }, 404, ADMIN_HEADERS);
 }
 
+/* ---------- Источник заявки: utm-метки, referrer, страница входа ---------- */
+
+const ATTR_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'yclid', 'gclid', 'fbclid', 'referrer', 'landing'];
+
+// Поле attribution приходит с сайта как JSON { first, last }; берём только известные ключи и режем длину.
+function parseAttribution(raw) {
+  if (typeof raw !== 'string' || !raw || raw.length > 4000) return null;
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  const clean = (t) => {
+    if (!t || typeof t !== 'object') return null;
+    const out = {};
+    for (const k of ATTR_KEYS) {
+      if (t[k] != null && t[k] !== '') out[k] = String(t[k]).slice(0, 300);
+    }
+    if (Number.isFinite(Number(t.at))) out.at = Math.floor(Number(t.at) / 1000);
+    return Object.keys(out).length ? out : null;
+  };
+  const first = clean(data && data.first);
+  const last = clean(data && data.last);
+  if (!first && !last) return null;
+  return { first, last };
+}
+
+function describeTouch(t) {
+  if (!t) return '';
+  const utm = [t.utm_source, t.utm_medium, t.utm_campaign].filter(Boolean).join(' / ');
+  const parts = [];
+  if (utm) parts.push(utm);
+  if (t.utm_term) parts.push('term: ' + t.utm_term);
+  if (t.utm_content) parts.push('content: ' + t.utm_content);
+  if (t.yclid) parts.push('Яндекс Директ (yclid)');
+  if (t.gclid) parts.push('Google Ads (gclid)');
+  if (t.fbclid) parts.push('Facebook/Instagram (fbclid)');
+  if (t.referrer) parts.push('с ' + t.referrer.replace(/^https?:\/\//, '').replace(/\/$/, ''));
+  return parts.length ? parts.join(' · ') : 'прямой заход';
+}
+
+// Строки «название, значение» для Telegram и админки.
+function attributionRows(attr) {
+  if (!attr) return [];
+  const rows = [];
+  const first = describeTouch(attr.first);
+  const last = describeTouch(attr.last);
+  if (first) rows.push(['Откуда пришёл', first]);
+  if (last && last !== first) rows.push(['Последний заход', last]);
+  const landing = (attr.first && attr.first.landing) || '';
+  if (landing) rows.push(['Страница входа', landing]);
+  return rows;
+}
+
 function formatOrderForAdmin(row, botId) {
   const payload = JSON.parse(row.payload_json);
   const f = payload.f || {};
@@ -622,6 +679,7 @@ function formatOrderForAdmin(row, botId) {
     updated_at: row.updated_at,
     country,
     client: f,
+    attribution: attributionRows(payload.attr),
     estimate: est,
     // Файлы не хранятся и не отдаются — только метаданные и ссылка на сообщение в Telegram
     files: savedFiles.map(({ field, name, size, caption }) => ({ field, name, size, caption })),
@@ -842,6 +900,9 @@ function buildRichMessage({ payload, status, history, files, hasDb }) {
   }
   if (meta.length) clientRows.push(`<tr><th>Источник</th><td>${meta.join(' · ')}</td></tr>`);
   if (est.cardCode) clientRows.push(`<tr><th>Визитка</th><td><code>${escapeHtml(est.cardCode)}</code></td></tr>`);
+  for (const [k, v] of attributionRows(payload.attr)) {
+    clientRows.push(`<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`);
+  }
 
   blocks.push(`<table bordered striped compact>${clientRows.join('')}</table>`);
 

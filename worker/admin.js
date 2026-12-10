@@ -1371,7 +1371,7 @@ export function renderAdminHtml(statuses, session) {
         o.client.phone ? ['Контакт', esc(o.client.phone)] : null,
         o.client.language ? ['Язык сайта', esc(o.client.language)] : null,
         o.estimate.cardCode ? ['Визитка', esc(o.estimate.cardCode)] : null,
-      ].filter(Boolean);
+      ].filter(Boolean).concat((o.attribution || []).map(([k, v]) => [k, esc(v)]));
 
       const estRows = (o.estimate.rows || [])
         .map(([k, v]) => '<div class="info-row"><span class="info-k">' + esc(k) + '</span><span class="info-v">' + esc(v) + '</span></div>')
