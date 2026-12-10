@@ -1080,6 +1080,80 @@ body.is-matrix-active .egg-dock {
   animation: mx-spin 9s linear infinite;
 }
 
+/* Заметная кнопка «Запуск»: крупнее, мягкая пульсация и подсказка-загадка */
+.egg-dock > .launch-egg:not(.launch-egg--elf) {
+  padding: 13px 22px 13px 16px;
+  font-size: 0.95rem;
+  animation: egg-attention 2.6s ease-in-out infinite;
+}
+
+.egg-dock > .launch-egg:not(.launch-egg--elf) .launch-egg__core {
+  left: 21px;
+}
+
+.egg-dock > .launch-egg:not(.launch-egg--elf) .launch-egg__ring {
+  width: 22px;
+  height: 22px;
+}
+
+@keyframes egg-attention {
+  0%, 100% { box-shadow: 0 0 22px -6px rgba(0, 255, 118, 0.5), 0 0 0 0 rgba(0, 255, 118, 0.5); }
+  50%      { box-shadow: 0 0 36px -2px rgba(0, 255, 118, 0.85), 0 0 0 12px rgba(0, 255, 118, 0); }
+}
+
+.egg-tip {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 240px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 14px 14px 4px 14px;
+  border: 1px solid rgba(0, 255, 118, 0.5);
+  background: linear-gradient(155deg, rgba(8, 30, 22, 0.95), rgba(7, 14, 26, 0.96));
+  color: #D8FFE8;
+  font: 500 0.86rem/1.35 Onest, system-ui, sans-serif;
+  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.85), 0 0 22px -10px rgba(0, 255, 118, 0.5);
+  cursor: pointer;
+  transform-origin: bottom right;
+  animation: egg-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.egg-tip[hidden] {
+  display: none;
+}
+
+.egg-tip.is-leaving {
+  opacity: 0;
+  transform: translateY(6px) scale(0.97);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.egg-tip__close {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: -2px -2px 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(216, 255, 232, 0.6);
+  font: 400 1rem/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.egg-tip__close:hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .egg-dock > .launch-egg:not(.launch-egg--elf),
+  .egg-tip {
+    animation: none;
+  }
+}
+
 @media (max-width: 860px) {
   .egg-dock {
     bottom: 78px;
@@ -1091,6 +1165,17 @@ body.is-matrix-active .egg-dock {
   }
   .launch-egg__core {
     left: 15px;
+  }
+  .egg-dock > .launch-egg:not(.launch-egg--elf) {
+    padding: 11px 18px 11px 13px;
+    font-size: 0.85rem;
+  }
+  .egg-dock > .launch-egg:not(.launch-egg--elf) .launch-egg__core {
+    left: 18px;
+  }
+  .egg-tip {
+    max-width: 210px;
+    font-size: 0.8rem;
   }
 }
 
