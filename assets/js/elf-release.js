@@ -2860,7 +2860,42 @@
   /* ---------- Страницы комикса из картинок (Nano Banana) ---------- */
   // Картинки лежат в assets/comics/<img>.webp. Координаты панелей и пузырей заданы долями страницы/панели.
   // Пока картинки не загружены, показываются комиксы, нарисованные кодом (PANELS выше).
-  const MANGA = {};
+  const MANGA = {
+    intro: [
+      { img: 'p1', panels: [
+        { r: [0.02, 0.03, 0.96, 0.48], ti: 0, fx: ['snow'] },
+        { r: [0.02, 0.47, 0.39, 0.50], ti: 0, b: [
+          { x: 0.03, y: 0.16, w: 120, tx: 0.28, ty: 0.36 },
+          { x: 0.5, y: 0.16, w: 110, tx: 0.62, ty: 0.34 }] },
+        { r: [0.37, 0.44, 0.31, 0.53], ti: 9, fx: ['glow'] },
+        { r: [0.62, 0.37, 0.36, 0.60], ti: 1, fx: ['shake'], b: [{ x: 0.04, y: 0.04, w: 110, tx: 0.45, ty: 0.48, think: true }] },
+      ] },
+      { img: 'p2', panels: [
+        { r: [0.02, 0.03, 0.41, 0.43], ti: 2, fx: ['glow'] },
+        { r: [0.02, 0.46, 0.44, 0.51], ti: 9, fx: ['rewind', 'flash'] },
+        { r: [0.41, 0.03, 0.57, 0.94], ti: 3, fx: ['snow', 'shake'], b: [
+          { x: 0.5, y: 0.03, w: 120, tx: 0.72, ty: 0.24 },
+          { x: 0.03, y: 0.05, w: 100, tx: 0.22, ty: 0.48 }] },
+      ] },
+    ],
+    cp1: [
+      { img: 'p3', panels: [
+        { r: [0.025, 0.055, 0.35, 0.89], ti: 9, fx: ['snow'] },
+        { r: [0.29, 0.055, 0.37, 0.89], ti: 0, fx: ['snow', 'glow'], b: [{ x: 0.05, y: 0.42, w: 120, tx: 0.55, ty: 0.2, think: true }] },
+        { r: [0.58, 0.055, 0.395, 0.89], ti: 1, fx: ['snow'], b: [
+          { x: 0.05, y: 0.12, w: 110, tx: 0.2, ty: 0.38 },
+          { x: 0.5, y: 0.5, w: 110, tx: 0.55, ty: 0.3 }] },
+      ] },
+    ],
+    l1: [
+      { img: 'p4', panels: [
+        { r: [0.025, 0.055, 0.255, 0.52], ti: 9, fx: ['snow'] },
+        { r: [0.285, 0.055, 0.27, 0.49], ti: 0, b: [{ x: 0.04, y: 0.62, w: 120, tx: 0.45, ty: 0.35 }] },
+        { r: [0.025, 0.53, 0.49, 0.41], ti: 1, fx: ['shake'], b: [{ x: 0.05, y: 0.04, w: 130, tx: 0.45, ty: 0.55 }] },
+        { r: [0.48, 0.055, 0.495, 0.89], ti: 2, fx: ['flash', 'glow'] },
+      ] },
+    ],
+  };
   const mangaImg = {};
 
   function preloadManga() {
@@ -3448,7 +3483,7 @@
       state: () => ({ mode, levelIdx, clock, lives, meter, S, camX, viewW, viewH }),
       teleport(tx) { S.p.x = tx * TS; S.p.y = 0; },
       win: () => levelClear(),
-      comic(id, n) { ui.intro.hidden = true; playComic(id, () => { mode = 'play'; }); comic.shown = n === undefined ? comic.panels.length - 1 : n; comic.t = 5; },
+      comic(id, n) { ui.intro.hidden = true; playComic(id, () => { mode = 'play'; }); if (comic.kind === 'page') { comic.si = n || 0; comic.cam = null; comic.t = 5; return comic.steps.length; } comic.shown = n === undefined ? comic.panels.length - 1 : n; comic.t = 5; },
       say(t) { say(null, t, 5); },
       manga(id, pages) { MANGA[id] = pages; preloadManga(); },
     };
