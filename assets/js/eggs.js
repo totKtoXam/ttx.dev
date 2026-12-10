@@ -46,6 +46,8 @@
       units: ['д', 'ч', 'мин', 'с'],
       timerHappy: 'С Новым {y} годом!',
       happy: 'С Новым {y} годом!',
+      rehearsal: 'Это репетиция 🎄',
+      rehearsalSub: 'Настоящий салют здесь же, 31 декабря в 00:00 по вашему времени',
       termTitle: 'ttx@ttxdev.kz: ~',
       termHello: 'Терминал ttx.dev. Введите help, чтобы увидеть команды.',
       termPh: 'команда…',
@@ -110,6 +112,8 @@
       units: ['к', 'сағ', 'мин', 'с'],
       timerHappy: '{y} Жаңа жылыңызбен!',
       happy: '{y} Жаңа жылыңызбен!',
+      rehearsal: 'Бұл дайындық 🎄',
+      rehearsalSub: 'Нағыз салют осында, 31 желтоқсанда сіздің уақытыңызбен 00:00-де',
       termTitle: 'ttx@ttxdev.kz: ~',
       termHello: 'ttx.dev терминалы. Командаларды көру үшін help жазыңыз.',
       termPh: 'команда…',
@@ -174,6 +178,8 @@
       units: ['d', 'h', 'm', 's'],
       timerHappy: 'Happy New Year {y}!',
       happy: 'Happy New Year {y}!',
+      rehearsal: 'Just a rehearsal 🎄',
+      rehearsalSub: 'The real fireworks are right here on Dec 31 at 00:00 your time',
       termTitle: 'ttx@ttxdev.kz: ~',
       termHello: 'ttx.dev terminal. Type help to see the commands.',
       termPh: 'command…',
@@ -594,7 +600,7 @@
   }
   function nextYear() { var n = new Date(); return n.getFullYear() + 1; }
   var cd;
-  function startCountdown(target, year) {
+  function startCountdown(target, year, rehearsal) {
     if (cd) return;
     year = year || new Date(target).getFullYear();
     mark('midnight');
@@ -614,6 +620,13 @@
         return;
       }
       cd.classList.add('is-happy');
+      if (rehearsal) {
+        cd.innerHTML = '<strong class="egg-gold">' + esc(T.rehearsal) + '</strong><small class="egg-countdown__sub">' + esc(T.rehearsalSub) + '</small>';
+        fireworks(6000, true);
+        setTimeout(function () { cd.classList.add('is-leaving'); }, 6000);
+        setTimeout(function () { cd.remove(); cd = null; }, 6600);
+        return;
+      }
       cd.innerHTML = '<strong class="egg-gold">' + esc(fmt(T.happy, { y: year })) + '</strong><span class="egg-countdown__deco" aria-hidden="true">🎄🎁✨</span>';
       fireworks(20000, true);
       setTimeout(function () { cd.classList.add('is-leaving'); }, 19000);
@@ -666,8 +679,8 @@
     }
     tick();
     box.addEventListener('click', function () {
-      // клик по таймеру тоже засчитывает «Полночь»: показываем, как будет в 00:00
-      startCountdown(Date.now() + 10000, nextYear());
+      // клик по таймеру до Нового года: короткая репетиция салюта, без поздравления
+      if (new Date().getMonth() === 11) startCountdown(Date.now() + 5000, nextYear(), true);
     });
   })();
 
