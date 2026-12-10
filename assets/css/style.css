@@ -493,6 +493,9 @@ button { font: inherit; }
 @media (prefers-reduced-motion: reduce) { .copy, .copy svg { transition: none; } }
 
 .footer { border-top: 1px solid var(--line); padding: 28px 0 36px; color: var(--pencil); font-size: .95rem; }
+.footer__row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin: 0; }
+.footer__link { color: var(--pencil); text-underline-offset: 3px; }
+.footer__link:hover { color: var(--ink); }
 
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 12px);
@@ -547,6 +550,10 @@ button { font: inherit; }
 .facts b { font-weight: 600; color: var(--ink); }
 
 .about__lead { margin-top: 0; }
+.about__cta { margin-top: 1.6rem; }
+.about__cta .btn { gap: 8px; }
+.about__cta .btn svg { flex: none; }
+@media (max-width: 520px) { .about__cta .btn { width: 100%; } }
 
 /* ---------- первый экран: человечек пишет код ---------- */
 .hero__art { display: none; }
