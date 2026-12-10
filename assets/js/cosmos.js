@@ -890,7 +890,8 @@ import * as THREE from 'three';
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
 
-    if (document.visibilityState === 'visible') {
+    // пока поверх открыта визитка, фон главной не рисуем: кадры отдаём ей
+    if (document.visibilityState === 'visible' && !document.documentElement.classList.contains('vz-open')) {
       const animate = !reducedMotionQuery.matches;
       if (animate) {
         t += dt;

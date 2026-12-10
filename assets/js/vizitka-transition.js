@@ -52,11 +52,12 @@
     });
   }
 
-  function insetFrom(r) {
+  // Фон раскрывается через transform: такую анимацию ведёт GPU, и она не дёргается,
+  // пока визитка в iframe грузит three.js и собирает сцену в главном потоке.
+  function rectTransform(r) {
     var w = window.innerWidth;
     var h = window.innerHeight;
-    return 'inset(' + Math.max(0, r.top) + 'px ' + Math.max(0, w - r.right) + 'px ' +
-      Math.max(0, h - r.bottom) + 'px ' + Math.max(0, r.left) + 'px round 14px)';
+    return 'translate(' + r.left + 'px,' + r.top + 'px) scale(' + Math.max(0.01, r.width / w) + ',' + Math.max(0.01, r.height / h) + ')';
   }
 
   function sourceRect() {
@@ -140,6 +141,9 @@
     frame.title = 'Интерактивная 3D-визитка TTX.dev';
     frame.setAttribute('allow', 'clipboard-write; fullscreen');
     frame.src = PATH + '?embed=1';
+    var bg = document.createElement('div');
+    bg.className = 'vz-layer__bg';
+    layer.appendChild(bg);
     layer.appendChild(frame);
 
     var still = reduce.matches;
@@ -163,7 +167,7 @@
     if (still) {
       anim = layer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
     } else {
-      anim = layer.animate([{ clipPath: insetFrom(r) }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }],
+      anim = bg.animate([{ transform: rectTransform(r) }, { transform: 'none' }],
         { duration: 720, easing: EASE });
       var gw = ghostWidth();
       var dx = (r.left + r.width / 2) - window.innerWidth / 2;
@@ -211,8 +215,11 @@
       return;
     }
     f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' });
-    l.animate([{ clipPath: 'inset(0px 0px 0px 0px round 0px)' }, { clipPath: insetFrom(sourceRect()) }],
-      { duration: 620, delay: 120, easing: EASE, fill: 'forwards' }).onfinish = done;
+    var bgEl = l.querySelector('.vz-layer__bg');
+    bgEl.animate([{ transform: 'none' }, { transform: rectTransform(sourceRect()) }],
+      { duration: 620, delay: 120, easing: EASE, fill: 'forwards' });
+    l.animate([{ opacity: 1 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }],
+      { duration: 740, easing: 'linear', fill: 'forwards' }).onfinish = done;
   }
 
   function requestClose() {

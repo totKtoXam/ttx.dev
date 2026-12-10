@@ -1094,14 +1094,20 @@ main:focus { outline: none; }
   position: fixed;
   inset: 0;
   z-index: 2147483000;
+  overflow: hidden;
+}
+.vz-layer__bg {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  will-change: transform;
   background:
     radial-gradient(64% 58% at 18% 14%, rgba(126, 146, 255, .16), transparent 68%),
     radial-gradient(56% 52% at 84% 86%, rgba(212, 186, 106, .15), transparent 68%),
     linear-gradient(#0B0E17, #05070C);
-  overflow: hidden;
 }
 @media (prefers-color-scheme: light) {
-  .vz-layer {
+  .vz-layer__bg {
     background:
       radial-gradient(64% 58% at 18% 14%, rgba(43, 63, 184, .16), transparent 68%),
       radial-gradient(56% 52% at 84% 86%, rgba(212, 186, 106, .15), transparent 68%),
