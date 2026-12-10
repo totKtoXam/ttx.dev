@@ -46,6 +46,10 @@
     if (ogt) ogt.setAttribute('content', title);
     var ogd = document.querySelector('meta[property="og:description"]');
     if (ogd) ogd.setAttribute('content', t('meta.ogDescription'));
+    var twt = document.querySelector('meta[name="twitter:title"]');
+    if (twt) twt.setAttribute('content', title);
+    var twd = document.querySelector('meta[name="twitter:description"]');
+    if (twd) twd.setAttribute('content', t('meta.ogDescription'));
   }
 
   function apply(root) {
