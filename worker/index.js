@@ -535,7 +535,7 @@ async function handleAdmin(request, env, url) {
   }
 
   if (url.pathname === '/admin/api/analytics' && request.method === 'GET') {
-    const days = url.searchParams.get('days') === '7' ? 7 : 30;
+    const days = [7, 30, 90].includes(Number(url.searchParams.get('days'))) ? Number(url.searchParams.get('days')) : 30;
     const [leads, metrika] = await Promise.all([leadSourceStats(env, days), metrikaStats(env, days)]);
     return json({ ok: true, days, leads, metrika }, 200, ADMIN_HEADERS);
   }
@@ -659,55 +659,88 @@ function leadSourceName(attr) {
   return 'прямой заход';
 }
 
+// Дата в часовом поясе Казахстана (UTC+5), YYYY-MM-DD
+function kzDate(unixSec) {
+  return new Date((unixSec + 5 * 3600) * 1000).toISOString().slice(0, 10);
+}
+
 async function leadSourceStats(env, days) {
   const since = Math.floor(Date.now() / 1000) - days * 86400;
-  const { results } = await env.DB.prepare('SELECT payload_json FROM orders WHERE created_at >= ?1').bind(since).all();
-  const counts = new Map();
+  const { results } = await env.DB.prepare('SELECT payload_json, created_at FROM orders WHERE created_at >= ?1').bind(since).all();
+  const sources = new Map();
+  const campaigns = new Map();
+  const byDay = new Map();
   for (const row of results || []) {
     let payload = {};
     try {
       payload = JSON.parse(row.payload_json);
     } catch {}
     const name = leadSourceName(payload.attr);
-    counts.set(name, (counts.get(name) || 0) + 1);
+    sources.set(name, (sources.get(name) || 0) + 1);
+    const t = payload.attr && (payload.attr.first || payload.attr.last);
+    if (t && (t.utm_source || t.utm_campaign)) {
+      const key = [t.utm_source || '', t.utm_medium || '', t.utm_campaign || ''].join('\u0001');
+      campaigns.set(key, (campaigns.get(key) || 0) + 1);
+    }
+    const d = kzDate(Number(row.created_at));
+    byDay.set(d, (byDay.get(d) || 0) + 1);
   }
-  const sources = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  return { total: (results || []).length, sources };
+  const sorted = (m) => [...m.entries()].sort((x, y) => y[1] - x[1]);
+  return {
+    total: (results || []).length,
+    sources: sorted(sources),
+    campaigns: sorted(campaigns).map(([k, n]) => [...k.split('\u0001'), n]),
+    byDay: [...byDay.entries()].sort(),
+  };
 }
 
 // Reporting API Метрики. Нужен OAuth-токен с правом metrika:read в секрете METRIKA_TOKEN.
 async function metrikaStats(env, days) {
   const counter = String(env.METRIKA_COUNTER || METRIKA_COUNTER_DEFAULT);
   if (!env.METRIKA_TOKEN) return { ok: false, error: 'no_token', counter };
-  const q = new URLSearchParams({
-    ids: counter,
-    metrics: 'ym:s:visits,ym:s:users,ym:s:pageviews,ym:s:avgVisitDurationSeconds,ym:s:bounceRate',
-    dimensions: 'ym:s:lastTrafficSource',
-    date1: days + 'daysAgo',
-    date2: 'today',
-    limit: '10',
-    sort: '-ym:s:visits',
-    lang: 'ru',
-  });
-  try {
+  const query = async (dimensions, metrics, extra) => {
+    const q = new URLSearchParams({
+      ids: counter,
+      metrics,
+      dimensions,
+      date1: days - 1 + 'daysAgo',
+      date2: 'today',
+      lang: 'ru',
+      ...extra,
+    });
     const res = await fetch('https://api-metrika.yandex.net/stat/v1/data?' + q, {
       headers: { Authorization: 'OAuth ' + env.METRIKA_TOKEN },
     });
     if (!res.ok) {
-      console.error('metrika', res.status, (await res.text()).slice(0, 300));
-      return { ok: false, error: res.status === 403 || res.status === 401 ? 'auth' : 'api', counter };
+      const err = new Error((await res.text()).slice(0, 300));
+      err.status = res.status;
+      throw err;
     }
-    const data = await res.json();
-    const [visits, users, pageviews, avgDuration, bounceRate] = data.totals || [];
+    return res.json();
+  };
+  const names = (data, n) => (data.data || []).map((r) => [...r.dimensions.slice(0, n).map((d) => d.name), r.metrics[0]]);
+  try {
+    const [daily, sources, utm, devices, geo] = await Promise.all([
+      query('ym:s:date', 'ym:s:visits,ym:s:users,ym:s:pageviews,ym:s:avgVisitDurationSeconds,ym:s:bounceRate', { sort: 'ym:s:date', limit: '400' }),
+      query('ym:s:lastTrafficSource', 'ym:s:visits', { sort: '-ym:s:visits', limit: '8' }),
+      query('ym:s:UTMSource,ym:s:UTMMedium,ym:s:UTMCampaign', 'ym:s:visits', { sort: '-ym:s:visits', limit: '20' }),
+      query('ym:s:deviceCategory', 'ym:s:visits', { sort: '-ym:s:visits', limit: '5' }),
+      query('ym:s:regionCity', 'ym:s:visits', { sort: '-ym:s:visits', limit: '8' }),
+    ]);
+    const [visits, users, pageviews, avgDuration, bounceRate] = daily.totals || [];
     return {
       ok: true,
       counter,
       totals: { visits, users, pageviews, avgDuration, bounceRate },
-      sources: (data.data || []).map((r) => [r.dimensions[0].name, r.metrics[0]]),
+      daily: (daily.data || []).map((r) => [r.dimensions[0].name, r.metrics[0], r.metrics[1]]),
+      sources: names(sources, 1),
+      utm: names(utm, 3).filter((r) => r[0] || r[1] || r[2]),
+      devices: names(devices, 1),
+      geo: names(geo, 1).filter((r) => r[0]),
     };
   } catch (e) {
-    console.error('metrika', e.message);
-    return { ok: false, error: 'api', counter };
+    console.error('metrika', e.status || '', e.message);
+    return { ok: false, error: e.status === 403 || e.status === 401 ? 'auth' : 'api', counter };
   }
 }
 
