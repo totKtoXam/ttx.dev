@@ -1,0 +1,41 @@
+# Обновляет worker/prerender/*.json (тексты главной для роботов), когда меняются тексты или вёрстка.
+name: prerender
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - assets/js/**
+      - tools/prerender.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prerender
+  cancel-in-progress: true
+
+jobs:
+  prerender:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Prerender
+        run: node tools/prerender.mjs
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- worker/prerender; then echo "no changes"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add worker/prerender
+          git commit -m "Обновить тексты главной для роботов"
+          git push

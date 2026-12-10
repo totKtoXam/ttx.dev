@@ -4,6 +4,7 @@
  * Маршруты:
  *   POST /             приём формы с сайта, отправка sendRichMessage с вложениями и сохранение в D1
  *   POST /tg-webhook   обработка callback_query от кнопок статусов проекта (обновляет D1 и сообщение)
+ *   /robots.txt, /sitemap.xml и главная с ?lang=   SEO, см. seo.js
  *
  * Настройки (wrangler.toml и секреты):
  *   BOT_TOKEN        секрет, токен бота от @BotFather
@@ -17,6 +18,8 @@
  */
 
 import { renderAdminHtml, renderLoginHtml } from './admin.js';
+import { handleRobots, handleSitemap, handleHome } from './seo.js';
+import { findService, handleService } from './services.js';
 
 const LIMITS = { name: 120, company: 160, email: 160, phone: 80, message: 5000, estimate: 1000, language: 40 };
 const FILE_FIELDS = { attachment: 'ТЗ от клиента', kp_attachment: 'Расчёт из калькулятора' };
@@ -50,6 +53,15 @@ export default {
     }
     if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
       return handleAdmin(request, env, url);
+    }
+    if (url.pathname === '/robots.txt') return handleRobots();
+    if (url.pathname === '/sitemap.xml') return handleSitemap();
+    if (url.pathname.startsWith('/services/') && (request.method === 'GET' || request.method === 'HEAD')) {
+      const svc = findService(url.pathname);
+      if (svc) return handleService(request, env, url, svc);
+    }
+    if ((url.pathname === '/' || url.pathname === '/index.html') && env.ASSETS && request.method === 'GET') {
+      return handleHome(request, env, url);
     }
     return env.ASSETS ? env.ASSETS.fetch(request) : json({ ok: false, error: 'not_found' }, 404, {});
   },

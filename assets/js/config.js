@@ -6,7 +6,7 @@ window.TTX_CONFIG = {
   brand: 'ttx.dev',
   owner: 'Бейбарыс',        // имя на русском и казахском
   ownerLatin: 'Beibarys',   // имя на английской версии
-  siteUrl: 'https://totktoxam.github.io/ttx.dev/',
+  siteUrl: 'https://ttxdev.kz/',
 
   contacts: {
     github: 'https://github.com/totKtoXam',

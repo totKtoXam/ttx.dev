@@ -3,3 +3,4 @@
 Thumbs.db
 .wrangler/
 dist/
+node_modules/
