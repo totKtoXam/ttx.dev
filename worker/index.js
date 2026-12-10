@@ -534,6 +534,12 @@ async function handleAdmin(request, env, url) {
     return json({ ok: true, orders }, 200, ADMIN_HEADERS);
   }
 
+  if (url.pathname === '/admin/api/analytics' && request.method === 'GET') {
+    const days = url.searchParams.get('days') === '7' ? 7 : 30;
+    const [leads, metrika] = await Promise.all([leadSourceStats(env, days), metrikaStats(env, days)]);
+    return json({ ok: true, days, leads, metrika }, 200, ADMIN_HEADERS);
+  }
+
   const statusMatch = url.pathname.match(/^\/admin\/api\/orders\/(\d+)\/status$/);
   if (statusMatch && request.method === 'POST') {
     const orderId = Number(statusMatch[1]);
@@ -604,6 +610,80 @@ async function handleAdmin(request, env, url) {
   }
 
   return json({ ok: false, error: 'not_found' }, 404, ADMIN_HEADERS);
+}
+
+/* ---------- Сводка для админки: заявки по источникам и Яндекс Метрика ---------- */
+
+const METRIKA_COUNTER_DEFAULT = '114999504';
+
+// Короткое имя источника заявки для группировки: utm_source, рекламный клик, домен referrer или «прямой заход».
+function leadSourceName(attr) {
+  const t = attr && (attr.first || attr.last);
+  if (!t) return 'нет данных (до подключения меток)';
+  if (t.utm_source) return t.utm_source + (t.utm_medium ? ' / ' + t.utm_medium : '');
+  if (t.yclid) return 'Яндекс Директ';
+  if (t.gclid) return 'Google Ads';
+  if (t.fbclid) return 'Facebook/Instagram';
+  if (t.referrer) {
+    try {
+      return new URL(t.referrer).hostname.replace(/^www\./, '');
+    } catch {
+      return t.referrer;
+    }
+  }
+  return 'прямой заход';
+}
+
+async function leadSourceStats(env, days) {
+  const since = Math.floor(Date.now() / 1000) - days * 86400;
+  const { results } = await env.DB.prepare('SELECT payload_json FROM orders WHERE created_at >= ?1').bind(since).all();
+  const counts = new Map();
+  for (const row of results || []) {
+    let payload = {};
+    try {
+      payload = JSON.parse(row.payload_json);
+    } catch {}
+    const name = leadSourceName(payload.attr);
+    counts.set(name, (counts.get(name) || 0) + 1);
+  }
+  const sources = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  return { total: (results || []).length, sources };
+}
+
+// Reporting API Метрики. Нужен OAuth-токен с правом metrika:read в секрете METRIKA_TOKEN.
+async function metrikaStats(env, days) {
+  const counter = String(env.METRIKA_COUNTER || METRIKA_COUNTER_DEFAULT);
+  if (!env.METRIKA_TOKEN) return { ok: false, error: 'no_token', counter };
+  const q = new URLSearchParams({
+    ids: counter,
+    metrics: 'ym:s:visits,ym:s:users,ym:s:pageviews,ym:s:avgVisitDurationSeconds,ym:s:bounceRate',
+    dimensions: 'ym:s:lastTrafficSource',
+    date1: days + 'daysAgo',
+    date2: 'today',
+    limit: '10',
+    sort: '-ym:s:visits',
+    lang: 'ru',
+  });
+  try {
+    const res = await fetch('https://api-metrika.yandex.net/stat/v1/data?' + q, {
+      headers: { Authorization: 'OAuth ' + env.METRIKA_TOKEN },
+    });
+    if (!res.ok) {
+      console.error('metrika', res.status, (await res.text()).slice(0, 300));
+      return { ok: false, error: res.status === 403 || res.status === 401 ? 'auth' : 'api', counter };
+    }
+    const data = await res.json();
+    const [visits, users, pageviews, avgDuration, bounceRate] = data.totals || [];
+    return {
+      ok: true,
+      counter,
+      totals: { visits, users, pageviews, avgDuration, bounceRate },
+      sources: (data.data || []).map((r) => [r.dimensions[0].name, r.metrics[0]]),
+    };
+  } catch (e) {
+    console.error('metrika', e.message);
+    return { ok: false, error: 'api', counter };
+  }
 }
 
 /* ---------- Источник заявки: utm-метки, referrer, страница входа ---------- */
