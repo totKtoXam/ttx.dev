@@ -217,9 +217,8 @@
 
 @media (max-width: 860px), (pointer: coarse) {
   .mx-flight {
-    left: 50%;
-    bottom: max(20px, env(safe-area-inset-bottom));
-    transform: translateX(-50%);
+    left: 10px;
+    bottom: 84px;
     gap: 4px 12px;
     padding: 5px 9px;
   }
@@ -375,5 +374,73 @@
     bottom: 84px;
     width: 104px;
     height: 104px;
+  }
+}
+
+/* Rear-view mirror (rendered by WebGL under this frame) */
+.mx-mirror {
+  position: absolute;
+  left: 50%;
+  top: 112px;
+  z-index: 4;
+  width: 300px;
+  height: 92px;
+  margin-left: -150px;
+  border: 2px solid rgba(255, 122, 217, 0.65);
+  border-radius: 10px;
+  box-shadow: 0 0 16px -4px rgba(255, 122, 217, 0.55);
+  pointer-events: none;
+}
+
+.mx-mirror b {
+  position: absolute;
+  left: 8px;
+  top: 5px;
+  font: 700 0.6rem/1 ui-monospace, Consolas, monospace;
+  letter-spacing: 0.14em;
+  color: #FFB8EC;
+}
+
+.mx-mirror[hidden],
+.mx-backlabel[hidden] {
+  display: none;
+}
+
+.mx-backlabel {
+  position: absolute;
+  left: 50%;
+  top: 112px;
+  z-index: 6;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 122, 217, 0.6);
+  background: rgba(30, 6, 26, 0.7);
+  color: #FFB8EC;
+  font: 700 0.74rem/1.2 ui-monospace, Consolas, monospace;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.touch-btn--pink {
+  border-color: rgba(255, 122, 217, 0.55);
+  color: #FFB8EC;
+}
+
+@media (max-width: 860px), (pointer: coarse) {
+  .mx-mirror {
+    left: auto;
+    right: 10px;
+    top: auto;
+    bottom: 196px;
+    width: 156px;
+    height: 58px;
+    margin-left: 0;
+  }
+  .mx-backlabel {
+    top: auto;
+    bottom: 150px;
+    font-size: 0.66rem;
   }
 }
