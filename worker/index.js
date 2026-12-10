@@ -540,6 +540,31 @@ async function handleAdmin(request, env, url) {
     return json({ ok: true, days, leads, metrika }, 200, ADMIN_HEADERS);
   }
 
+  const deleteMatch = url.pathname.match(/^\/admin\/api\/orders\/(\d+)$/);
+  if (deleteMatch && request.method === 'DELETE') {
+    const orderId = Number(deleteMatch[1]);
+    let body = {};
+    try {
+      body = await request.json();
+    } catch {}
+    const row = await env.DB.prepare('SELECT id, chat_id, message_id FROM orders WHERE id = ?1').bind(orderId).first();
+    if (!row) return json({ ok: false, error: 'not_found' }, 404, ADMIN_HEADERS);
+
+    // Сообщение в Telegram удаляем только по явной галочке; если бот не смог (например, сообщение старше 48 часов), заявку из базы всё равно удаляем.
+    let telegramDeleted = false;
+    if (body.telegram && env.BOT_TOKEN && row.chat_id && row.message_id) {
+      try {
+        await telegram(env)('deleteMessage', { chat_id: String(row.chat_id), message_id: Number(row.message_id) });
+        telegramDeleted = true;
+      } catch (e) {
+        console.error('admin.deleteMessage', e.message);
+      }
+    }
+    await env.DB.prepare('DELETE FROM orders WHERE id = ?1').bind(orderId).run();
+    console.log('admin.delete', JSON.stringify({ id: orderId, by: session.name || '', telegram: telegramDeleted }));
+    return json({ ok: true, telegram_deleted: telegramDeleted }, 200, ADMIN_HEADERS);
+  }
+
   const statusMatch = url.pathname.match(/^\/admin\/api\/orders\/(\d+)\/status$/);
   if (statusMatch && request.method === 'POST') {
     const orderId = Number(statusMatch[1]);
