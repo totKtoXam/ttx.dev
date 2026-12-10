@@ -11,6 +11,7 @@
  *   WEBHOOK_SECRET   секрет (необязательный, рекомендуется), заголовок X-Telegram-Bot-Api-Secret-Token
  *   ALLOWED_ORIGINS  адреса сайта через запятую, с которых принимаем заявки
  *   MAX_FILE_MB      лимит одного файла, по умолчанию 10
+ *   CANONICAL_HOST   основной домен сайта (ttxdev.kz); GET/HEAD-запросы на *.workers.dev и www получают 301 на него
  *   LIMITER          привязка Rate Limiting: не больше 5 заявок в минуту с одного IP
  *   DB               привязка Cloudflare D1 (ttxdev-db) для хранения заявок и статусов
  */
@@ -36,6 +37,8 @@ const STATUSES = [
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const redirect = canonicalRedirect(request, env, url);
+    if (redirect) return redirect;
     if (url.pathname === '/api/brief') {
       return handleBrief(request, env, url);
     }
@@ -51,6 +54,20 @@ export default {
     return env.ASSETS ? env.ASSETS.fetch(request) : json({ ok: false, error: 'not_found' }, 404, {});
   },
 };
+
+/* ---------- Переезд с *.workers.dev и www на основной домен ---------- */
+
+// Workers.dev не является зоной аккаунта, поэтому Redirect Rules на него не действуют.
+// POST (заявки, webhook Telegram, вход в админку) не трогаем: 301 теряет тело запроса.
+function canonicalRedirect(request, env, url) {
+  const host = String(env.CANONICAL_HOST || '').trim();
+  if (!host || !(url.hostname.endsWith('.workers.dev') || url.hostname === `www.${host}`)) return null;
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+  return new Response(null, {
+    status: 301,
+    headers: { Location: `https://${host}${url.pathname}${url.search}`, 'Cache-Control': 'public, max-age=3600' },
+  });
+}
 
 /* ---------- Приём заявки с сайта (/api/brief) ---------- */
 

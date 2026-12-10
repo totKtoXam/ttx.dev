@@ -8,10 +8,20 @@
   "name": "ttxdev",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
+  // Основной домен. Зона ttxdev.kz должна быть добавлена в этот аккаунт Cloudflare,
+  // DNS-записи для apex и www Cloudflare создаст сам при деплое.
+  "routes": [
+    { "pattern": "ttxdev.kz", "custom_domain": true },
+    { "pattern": "www.ttxdev.kz", "custom_domain": true }
+  ],
+  // workers.dev оставлен включённым: воркер отдаёт с него 301 на ttxdev.kz (см. CANONICAL_HOST).
+  "workers_dev": true,
+  "preview_urls": false,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/admin", "/admin/*", "/tg-webhook"]
+    // true: воркер видит каждый запрос, чтобы отдать 301 с workers.dev и www.
+    "run_worker_first": true
   },
   "d1_databases": [
     {
@@ -22,7 +32,8 @@
   ],
   "vars": {
     "ADMIN_TG_IDS": "757051459,7131529507",
-    "ALLOWED_ORIGINS": "https://totktoxam.github.io, https://ttxdev.ttx-dev.workers.dev",
+    "ALLOWED_ORIGINS": "https://ttxdev.kz, https://www.ttxdev.kz, https://ttxdev.ttx-dev.workers.dev, https://totktoxam.github.io",
+    "CANONICAL_HOST": "ttxdev.kz",
     "MAX_FILE_MB": "10"
   },
   "ratelimits": [

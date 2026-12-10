@@ -36,7 +36,7 @@ npx wrangler secret put WEBHOOK_SECRET
 ```bash
 curl -X POST "https://api.telegram.org/bot<BOT_TOKEN>/setWebhook" \
   -H "Content-Type: application/json" \
-  -d '{"url":"https://ttxdev.ttx-dev.workers.dev/tg-webhook","secret_token":"<WEBHOOK_SECRET>","allowed_updates":["callback_query","message"]}'
+  -d '{"url":"https://ttxdev.kz/tg-webhook","secret_token":"<WEBHOOK_SECRET>","allowed_updates":["callback_query","message"]}'
 ```
 
 ### 3. Сборка и деплой
