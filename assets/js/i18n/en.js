@@ -56,7 +56,8 @@
       pdf: 'Download estimate',
       hand: 'this is a starting price. We’ll name the exact one after a&nbsp;call',
     },
-    about: { h: 'About the studio', lead: 'My name is <span class="name" data-owner>Beibarys</span>, I’m the founder of&nbsp;the <span class="brand-mark" data-brand>ttx.dev</span> studio. I&nbsp;have <mark class="hl">over 7&nbsp;years of&nbsp;experience across different areas of&nbsp;development</mark>. At the studio we build CRM and accounting systems, client portals, Telegram bots and 1C integrations. You discuss the task directly with the developer, without managers. We usually show the first working version within the first month.' },
+    about: { card: 'My business card', h: 'About the studio', lead: 'My name is <span class="name" data-owner>Beibarys</span>, I’m the founder of&nbsp;the <span class="brand-mark" data-brand>ttx.dev</span> studio. I&nbsp;have <mark class="hl">over 7&nbsp;years of&nbsp;experience across different areas of&nbsp;development</mark>. At the studio we build CRM and accounting systems, client portals, Telegram bots and 1C integrations. You discuss the task directly with the developer, without managers. We usually show the first working version within the first month.' },
+    footer: { card: 'Business card' },
     pageCta: { h: 'Let’s discuss your task', sub: 'Estimate the price in the calculator or write to us right away. The first call is free.', calc: 'Estimate the price', brief: 'Write to us' },
     pains: { h: 'What do people come to&nbsp;us with', cta: 'Sound familiar?', ctaLink: 'Estimate the price' },
     services: {
