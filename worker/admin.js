@@ -282,6 +282,41 @@ function escapeHtml(s) {
     .replace(/"/g, '&quot;');
 }
 
+// Ссылки на сервисы проекта для меню «Сервисы» и блока аналитики.
+const CF_ACCOUNT = '39148cef2920911ed2eb27c94b298b09';
+const METRIKA_ID = '114999504';
+const SERVICE_LINKS = [
+  { group: 'Аналитика', items: [
+    { title: 'Яндекс Метрика', sub: 'Сводка, источники, время на сайте', href: 'https://metrika.yandex.ru/dashboard?id=' + METRIKA_ID },
+    { title: 'Вебвизор', sub: 'Записи визитов', href: 'https://metrika.yandex.ru/stat/visor?id=' + METRIKA_ID },
+    { title: 'Cloudflare Web Analytics', sub: 'Посещения и скорость сайта', href: 'https://dash.cloudflare.com/' + CF_ACCOUNT + '/web-analytics' },
+  ] },
+  { group: 'Сервисы', items: [
+    { title: 'Telegram-бот', sub: '@ttxdev_orders_bot, заявки и вход в админку', href: 'https://t.me/ttxdev_orders_bot' },
+    { title: 'Cloudflare: хостинг', sub: 'Воркер ttxdev, деплой и логи', href: 'https://dash.cloudflare.com/' + CF_ACCOUNT + '/workers/services/view/ttxdev/production' },
+    { title: 'Cloudflare: DNS', sub: 'Записи зоны ttxdev.kz', href: 'https://dash.cloudflare.com/' + CF_ACCOUNT + '/ttxdev.kz/dns/records' },
+    { title: 'Cloudflare: база D1', sub: 'ttxdev-db, заявки и рейтинг', href: 'https://dash.cloudflare.com/' + CF_ACCOUNT + '/workers/d1' },
+    { title: 'hoster.kz', sub: 'Регистрация домена ttxdev.kz', href: 'https://hoster.kz/' },
+    { title: 'GitHub', sub: 'Код сайта и админки', href: 'https://github.com/totKtoXam/ttx.dev' },
+  ] },
+];
+
+function renderServiceLinks(groups) {
+  return groups
+    .map((g) =>
+      '<div class="dlg-block-title">' + escapeHtml(g.group) + '</div><div class="link-list">' +
+      g.items
+        .map((i) =>
+          '<a class="link-item" href="' + escapeHtml(i.href) + '" target="_blank" rel="noopener" data-ext>' +
+          '<span><b>' + escapeHtml(i.title) + '</b><small>' + escapeHtml(i.sub) + '</small></span>' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>'
+        )
+        .join('') +
+      '</div>'
+    )
+    .join('');
+}
+
 export function renderAdminHtml(statuses, session) {
   const statusesJson = JSON.stringify(statuses).replace(/</g, '\\u003c');
   const userName = session && session.name ? escapeHtml(session.name) : '';
@@ -747,6 +782,31 @@ export function renderAdminHtml(statuses, session) {
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     @media (min-width: 820px) { .toast { bottom: 22px; } }
+
+    /* Аналитика и сервисы */
+    .link-list { display: flex; flex-direction: column; gap: 8px; }
+    .link-list .btn { justify-content: center; text-decoration: none; }
+    .link-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 11px 14px; border-radius: 12px; background: var(--sheet); border: 1px solid var(--line);
+      color: var(--text); text-decoration: none; transition: border-color .15s;
+    }
+    .link-item:hover { border-color: var(--ink); }
+    .link-item b { display: block; font-weight: 600; font-size: 14px; }
+    .link-item small { display: block; color: var(--pencil); font-size: 12.5px; margin-top: 1px; }
+    .link-item svg { width: 16px; height: 16px; flex: none; color: var(--pencil); }
+    .period-switch { display: flex; gap: 6px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (min-width: 560px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+    .kpi { padding: 12px 14px; border-radius: 12px; background: var(--sheet); border: 1px solid var(--line); }
+    .kpi b { display: block; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .kpi span { font-size: 12px; color: var(--pencil); }
+    .bar-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: 13.5px; }
+    .bar-row .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--sheet-2); overflow: hidden; }
+    .bar-row .bar i { display: block; height: 100%; background: var(--ink); border-radius: 3px; }
+    .bar-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stats-note { font-size: 13px; color: var(--pencil); line-height: 1.5; }
+    .stats-note code { background: var(--sheet-2); border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; color: var(--text); }
   </style>
 </head>
 <body>
@@ -762,6 +822,12 @@ export function renderAdminHtml(statuses, session) {
       <div class="top-actions">
         <button type="button" class="icon-btn" id="themeToggle" aria-label="Сменить тему" title="Сменить тему">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="statsBtn" aria-label="Аналитика" title="Аналитика">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="servicesBtn" aria-label="Сервисы" title="Сервисы">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
         </button>
         <button type="button" class="icon-btn" id="refreshBtn" aria-label="Обновить" title="Обновить">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
@@ -906,6 +972,48 @@ export function renderAdminHtml(statuses, session) {
       </form>
     </div>
     <div class="dlg-body" id="dialogBody"></div>
+  </dialog>
+
+  <dialog id="statsDialog" closedby="any" aria-labelledby="statsTitle">
+    <div class="dlg-head">
+      <div>
+        <h1 id="statsTitle">Аналитика</h1>
+        <div class="dlg-sub">Яндекс Метрика и заявки по источникам</div>
+      </div>
+      <form method="dialog" style="margin:0">
+        <button type="submit" class="icon-btn" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </form>
+    </div>
+    <div class="dlg-body">
+      <div class="period-switch" role="group" aria-label="Период">
+        <button type="button" class="flag-chip" data-days="7" aria-pressed="false">7 дней</button>
+        <button type="button" class="flag-chip" data-days="30" aria-pressed="true">30 дней</button>
+      </div>
+      <div id="statsBody"><div class="empty-state">Загружаем…</div></div>
+      <div>
+        <div class="link-list">
+          <a class="btn btn-ink" href="https://metrika.yandex.ru/dashboard?id=${METRIKA_ID}" target="_blank" rel="noopener" data-ext>Открыть Яндекс Метрику</a>
+          <a class="btn" href="https://dash.cloudflare.com/${CF_ACCOUNT}/web-analytics" target="_blank" rel="noopener" data-ext>Открыть Cloudflare Web Analytics</a>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="servicesDialog" closedby="any" aria-labelledby="servicesTitle">
+    <div class="dlg-head">
+      <div>
+        <h1 id="servicesTitle">Сервисы</h1>
+        <div class="dlg-sub">Всё, на чём работает ttx.dev</div>
+      </div>
+      <form method="dialog" style="margin:0">
+        <button type="submit" class="icon-btn" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </form>
+    </div>
+    <div class="dlg-body">${renderServiceLinks(SERVICE_LINKS)}</div>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1596,6 +1704,100 @@ export function renderAdminHtml(statuses, session) {
       tgApp?.HapticFeedback?.impactOccurred('light');
       showToast('Тема: ' + THEME_META[next].label.toLowerCase());
     });
+
+    /* ---------- Аналитика и сервисы ---------- */
+    const elStats = document.getElementById('statsDialog');
+    const elStatsBody = document.getElementById('statsBody');
+    const elServices = document.getElementById('servicesDialog');
+    let statsDays = 30;
+
+    function fmtNum(n) {
+      return new Intl.NumberFormat('ru-RU').format(Math.round(Number(n) || 0));
+    }
+    function fmtDuration(sec) {
+      const s = Math.round(Number(sec) || 0);
+      const m = Math.floor(s / 60);
+      return m + ':' + String(s % 60).padStart(2, '0');
+    }
+    function barsHtml(rows) {
+      const max = Math.max(1, ...rows.map((r) => r[1]));
+      return rows
+        .map(([name, n]) =>
+          '<div class="bar-row"><span class="name">' + esc(name) + '</span><b>' + fmtNum(n) + '</b>' +
+          '<span class="bar"><i style="width:' + Math.max(3, Math.round((n / max) * 100)) + '%"></i></span></div>'
+        )
+        .join('');
+    }
+
+    function renderStats(data) {
+      const m = data.metrika || {};
+      let metrikaHtml;
+      if (m.ok) {
+        const t = m.totals || {};
+        metrikaHtml =
+          '<div class="kpi-grid">' +
+            '<div class="kpi"><b>' + fmtNum(t.visits) + '</b><span>визиты</span></div>' +
+            '<div class="kpi"><b>' + fmtNum(t.users) + '</b><span>посетители</span></div>' +
+            '<div class="kpi"><b>' + fmtDuration(t.avgDuration) + '</b><span>время на сайте, мин</span></div>' +
+            '<div class="kpi"><b>' + (Number(t.bounceRate) || 0).toFixed(1) + '%</b><span>отказы</span></div>' +
+          '</div>' +
+          (m.sources && m.sources.length
+            ? '<div class="dlg-block-title" style="margin-top:14px">Источники визитов</div><div class="info-card">' + barsHtml(m.sources) + '</div>'
+            : '');
+      } else if (m.error === 'no_token') {
+        metrikaHtml = '<p class="stats-note">Чтобы видеть визиты и время на сайте прямо здесь, добавьте в воркер секрет <code>METRIKA_TOKEN</code> (OAuth-токен Яндекса с правом чтения Метрики). Пока статистика доступна по кнопке ниже.</p>';
+      } else {
+        metrikaHtml = '<p class="stats-note">Метрика не ответила' + (m.error === 'auth' ? ': токен не подходит или истёк' : '') + '. Откройте отчёт по кнопке ниже.</p>';
+      }
+      const l = data.leads || { total: 0, sources: [] };
+      const leadsHtml = l.total
+        ? '<div class="info-card">' + barsHtml(l.sources) + '</div>'
+        : '<p class="stats-note">За этот период заявок нет.</p>';
+      elStatsBody.innerHTML =
+        '<div><div class="dlg-block-title">Яндекс Метрика · ' + data.days + ' дней</div>' + metrikaHtml + '</div>' +
+        '<div style="margin-top:16px"><div class="dlg-block-title">Заявки по источникам · всего ' + l.total + '</div>' + leadsHtml + '</div>';
+    }
+
+    async function loadStats() {
+      elStatsBody.innerHTML = '<div class="empty-state">Загружаем…</div>';
+      try {
+        const res = await fetch('/admin/api/analytics?days=' + statsDays, { cache: 'no-store', headers: apiHeaders() });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'HTTP ' + res.status);
+        renderStats(data);
+      } catch (e) {
+        elStatsBody.innerHTML = '<p class="stats-note">Не удалось загрузить статистику: ' + esc(e.message) + '</p>';
+      }
+    }
+
+    function openSheet(d) {
+      tgApp?.HapticFeedback?.impactOccurred('light');
+      d.showModal();
+      tgApp?.BackButton?.show();
+    }
+    document.getElementById('statsBtn').addEventListener('click', () => { openSheet(elStats); loadStats(); });
+    document.getElementById('servicesBtn').addEventListener('click', () => openSheet(elServices));
+    elStats.querySelectorAll('[data-days]').forEach((b) => {
+      b.addEventListener('click', () => {
+        statsDays = Number(b.dataset.days);
+        elStats.querySelectorAll('[data-days]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        loadStats();
+      });
+    });
+    for (const d of [elStats, elServices]) {
+      d.addEventListener('close', () => { if (!elDialog.open) tgApp?.BackButton?.hide(); });
+    }
+    tgApp?.BackButton?.onClick(() => { if (elStats.open) elStats.close(); if (elServices.open) elServices.close(); });
+
+    // Внешние ссылки в Telegram Mini App открываем через openLink, иначе они не открываются.
+    if (tgApp && typeof tgApp.openLink === 'function') {
+      document.addEventListener('click', (ev) => {
+        const a = ev.target.closest('a[data-ext]');
+        if (!a || a.href.startsWith('https://t.me/')) return;
+        ev.preventDefault();
+        tgApp.openLink(a.href);
+      });
+    }
 
     document.getElementById('refreshBtn').addEventListener('click', () => {
       tgApp?.HapticFeedback?.impactOccurred('light');

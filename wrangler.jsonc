@@ -5,6 +5,7 @@
   //   npx wrangler secret put CHAT_ID
   //   npx wrangler secret put WEBHOOK_SECRET
   //   npx wrangler secret put ADMIN_TG_IDS   (опционально, если админов несколько или заявки в группе)
+  //   npx wrangler secret put METRIKA_TOKEN  (опционально, OAuth-токен Яндекса с metrika:read для статистики в админке)
   "name": "ttxdev",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
