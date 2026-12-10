@@ -18,6 +18,17 @@ import * as THREE from 'three';
   function toHost(ev) {
     if (embedded) window.parent.postMessage({ type: 'ttx-vizitka', ev }, location.origin);
   }
+  // «← TTX.dev» и Esc закрывают слой; вешаем сразу, чтобы работали даже до готовности 3D
+  if (embedded) {
+    document.querySelector('.chip--brand')?.addEventListener('click', (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      toHost('close');
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') toHost('close');
+    });
+  }
   let frontReady = false;
   let readySent = false;
   const darkSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -1677,14 +1688,6 @@ import * as THREE from 'three';
         state.introHold = false;
         stage.focus({ preventScroll: true });
       }
-    });
-    document.querySelector('.chip--brand')?.addEventListener('click', (e) => {
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      e.preventDefault();
-      toHost('close');
-    });
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') toHost('close');
     });
   }
 

@@ -29,6 +29,8 @@
   var frameReady = false;
   var readyTimer = 0;
   var homeTitle = document.title;
+  var homeUrl = location.href;
+  var skipPop = false;
   var inerted = [];
   var prefetched = false;
 
@@ -126,6 +128,7 @@
     source = link || source;
     homeTitle = document.title;
     if (push) {
+      homeUrl = location.href;
       history.pushState({ ttxVizitka: 1 }, '', PATH);
     }
     document.title = 'Визитка TTX.dev';
@@ -222,9 +225,26 @@
       { duration: 740, easing: 'linear', fill: 'forwards' }).onfinish = done;
   }
 
+  // Слой закрываем сразу, не дожидаясь браузерной истории (во встроенных окнах
+  // history.back() может не сработать). Адрес возвращаем шагом назад, а если шага
+  // не случилось, подменяем его на адрес главной.
   function requestClose() {
-    if (history.state && history.state.ttxVizitka) history.back();
-    else close();
+    if (!opened) return;
+    var pushed = history.state && history.state.ttxVizitka;
+    if (busy) {
+      var wait = setInterval(function () { if (!busy) { clearInterval(wait); requestClose(); } }, 50);
+      return;
+    }
+    close();
+    if (!pushed) return;
+    skipPop = true;
+    history.back();
+    setTimeout(function () {
+      if (history.state && history.state.ttxVizitka) {
+        try { history.replaceState(null, '', homeUrl); } catch (e) {}
+      }
+      skipPop = false;
+    }, 400);
   }
 
   document.addEventListener('click', function (e) {
@@ -251,6 +271,7 @@
   });
 
   window.addEventListener('popstate', function (e) {
+    if (skipPop) { skipPop = false; return; }
     var wantOpen = !!(e.state && e.state.ttxVizitka);
     if (wantOpen && !opened) open(source, false);
     else if (!wantOpen && opened) {
