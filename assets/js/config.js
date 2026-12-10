@@ -32,7 +32,7 @@ window.TTX_CONFIG = {
    * cfBeaconToken: токен Cloudflare Web Analytics, нужен только при ручной установке сниппета.
    */
   analytics: {
-    yandexMetrikaId: '',
+    yandexMetrikaId: '114999504',
     cfBeaconToken: '',
   },
 };
