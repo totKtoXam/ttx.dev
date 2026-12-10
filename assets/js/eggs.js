@@ -614,7 +614,7 @@
         return;
       }
       cd.classList.add('is-happy');
-      cd.innerHTML = '<strong class="egg-rainbow">' + esc(fmt(T.happy, { y: year })) + '</strong>';
+      cd.innerHTML = '<strong class="egg-gold">' + esc(fmt(T.happy, { y: year })) + '</strong><span class="egg-countdown__deco" aria-hidden="true">🎄🎁✨</span>';
       fireworks(20000, true);
       setTimeout(function () { cd.classList.add('is-leaving'); }, 19000);
       setTimeout(function () { cd.remove(); cd = null; }, 19600);
@@ -650,7 +650,7 @@
       var n = new Date();
       if (n.getMonth() === 0) {
         title.textContent = '';
-        var html = '<b class="egg-rainbow">' + esc(fmt(T.timerHappy, { y: n.getFullYear() })) + '</b>';
+        var html = '<b class="egg-gold">' + esc(fmt(T.timerHappy, { y: n.getFullYear() })) + '</b>';
         if (shown !== html) { cells.innerHTML = html; shown = html; box.classList.add('is-happy'); }
         setTimeout(tick, 60000);
         return;
@@ -683,9 +683,10 @@
     var ctx = c.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     var rockets = [], parts = [], end = performance.now() + ms, nextLaunch = 0;
+    // новогодние цвета: золото, красный, зелёный, серебро
     var PAL = [
-      ['#FF3B5C', '#FF8FA3'], ['#FFD23F', '#FFF3B0'], ['#3DDC84', '#B6FFD2'], ['#4D9DFF', '#BBDDFF'],
-      ['#B26BFF', '#E3C8FF'], ['#FF7A1A', '#FFD0A8'], ['#22E5E5', '#C2FFFF'], ['#FF4FD8', '#FFC2F2'],
+      ['#FFD23F', '#FFF3B0'], ['#E8B04A', '#FFE7A8'], ['#E3263B', '#FF9AA6'], ['#1FAF5A', '#A8F0C4'],
+      ['#F4F7FF', '#FFFFFF'], ['#C8D2E8', '#FFFFFF'], ['#E3263B', '#FFD23F'], ['#1FAF5A', '#FFD23F'],
     ];
     var KINDS = ['peony', 'ring', 'willow', 'duo', 'crackle', 'heart'];
     function launch() {
@@ -707,7 +708,7 @@
           parts.push({ x: r.x, y: r.y, px: r.x, py: r.y, vx: hx * 0.26, vy: hy * 0.26, life: 1, decay: 0.011, g: 0.02, col: r.col[i % 2], size: 2.2 });
           continue;
         } else s = power * (0.35 + Math.random() * 0.75);
-        var col = r.kind === 'duo' ? PAL[(i % 2) ? 1 : 4][0] : r.kind === 'willow' ? '#FFD27A' : r.col[i % 3 === 0 ? 1 : 0];
+        var col = r.kind === 'duo' ? ((i % 2) ? '#E3263B' : '#1FAF5A') : r.kind === 'willow' ? '#FFD27A' : r.col[i % 3 === 0 ? 1 : 0];
         parts.push({
           x: r.x, y: r.y, px: r.x, py: r.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
           life: 1, decay: r.kind === 'willow' ? 0.006 : 0.012 + Math.random() * 0.008,
