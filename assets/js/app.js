@@ -1416,6 +1416,7 @@
 
     function sent() {
       setStatus(t('js.sentStatus'), 'ok');
+      if (window.TTXAnalytics) window.TTXAnalytics.goal('lead_form');
       toast(t('js.sentToast'));
       form.reset();
       showFile();
@@ -1462,6 +1463,11 @@
       fd.set('estimate', (withEstimate ? estimateForOwner(e) : 'не приложен') + (CARD ? ' | пришёл по визитке, код ' + CARD : ''));
       fd.set('language', LANG === 'kk' ? 'Казахский' : LANG === 'en' ? 'Английский' : 'Русский');
       if (!f) fd.delete('attachment'); // пустой файл не шлём
+      // источник визита (utm, referrer, страница входа) для карточки заявки
+      try {
+        var attr = window.TTXAnalytics && window.TTXAnalytics.attribution();
+        if (attr) fd.set('attribution', JSON.stringify(attr));
+      } catch (err) { /* без источника заявка всё равно уходит */ }
 
       waiting = true;
       busy(true, withEstimate ? t('js.preparing') : t('js.sending'));

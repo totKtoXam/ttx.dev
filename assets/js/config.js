@@ -25,4 +25,14 @@ window.TTX_CONFIG = {
   formEndpoint: '/api/brief',
 
   maxUploadMb: 10,
+
+  /*
+   * Аналитика (assets/js/analytics.js). Пустое значение = счётчик не подключается.
+   * yandexMetrikaId: номер счётчика из metrika.yandex.ru (только цифры).
+   * cfBeaconToken: токен Cloudflare Web Analytics, нужен только при ручной установке сниппета.
+   */
+  analytics: {
+    yandexMetrikaId: '',
+    cfBeaconToken: '',
+  },
 };
