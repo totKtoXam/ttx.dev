@@ -640,11 +640,35 @@ import * as THREE from 'three';
     if (hasRearTurret()) {
       const rt = new THREE.Group();
       const tMat = new THREE.MeshStandardMaterial({ color: 0x2a1030, emissive: 0x5c1a6e, metalness: 0.7, roughness: 0.3 });
-      rt.add(new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), tMat));
-      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.9, 8).rotateX(Math.PI / 2).translate(0, 0.1, 0.45), new THREE.MeshStandardMaterial({ color: 0x59636b, metalness: 0.9, roughness: 0.3 }));
-      rt.add(barrel);
-      rt.add(new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.025, 6, 12).translate(0, 0.1, 0.9), new THREE.MeshBasicMaterial({ color: 0xff7ad9 })));
+      const gunMat = new THREE.MeshStandardMaterial({ color: 0x59636b, metalness: 0.9, roughness: 0.3 });
+      // Fixed base ring on the hull
+      rt.add(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 6, 20).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8a3a9e })));
+      // Yaw part: dome + spinning sensor ring
+      const yawG = new THREE.Group();
+      yawG.add(new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), tMat));
+      const sensor = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.012, 4, 16).rotateX(Math.PI / 2).translate(0, 0.17, 0), new THREE.MeshBasicMaterial({ color: 0xff7ad9 }));
+      yawG.add(sensor);
+      rt.add(yawG);
+      // Pitch part: twin barrels with recoil and muzzle flashes
+      const pitchG = new THREE.Group();
+      pitchG.position.set(0, 0.26, 0);
+      yawG.add(pitchG);
+      pitchG.add(new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.1, 0.22), gunMat));
+      const barrels = [], flashes = [];
+      for (const x of [-0.075, 0.075]) {
+        const b = new THREE.Group();
+        b.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.85, 8).rotateX(Math.PI / 2).translate(0, 0, 0.45), gunMat));
+        b.add(new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.018, 6, 12).translate(0, 0, 0.88), new THREE.MeshBasicMaterial({ color: 0xff7ad9 })));
+        b.position.x = x;
+        pitchG.add(b);
+        barrels.push(b);
+        const f = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffb8ef, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+        f.position.set(x, 0, 0.98);
+        pitchG.add(f);
+        flashes.push(f);
+      }
       rt.position.set(0, 0.28, 0.85);
+      rt.userData = { yawG, pitchG, sensor, barrels, flashes };
       g.add(rt);
       rearTurretMesh = rt;
     }
@@ -674,16 +698,57 @@ import * as THREE from 'three';
     if (input.lookBack) aimTurretMesh(rearDir);
   }
 
+  // Turret animation state: smooth yaw/pitch, recoil and muzzle flash per barrel, idle scan
+  const tAnim = { yaw: Math.PI, pitch: 0, tyaw: Math.PI, tpitch: 0, recoil: [0, 0], flash: [0, 0], side: 0, idle: 9, t: 0 };
   function aimTurretMesh(dir) {
     if (!rearTurretMesh) return;
     _v1.copy(dir).applyQuaternion(ship.inv);
-    rearTurretMesh.quaternion.setFromUnitVectors(AX_Z, _v1);
+    tAnim.tyaw = Math.atan2(_v1.x, _v1.z);
+    tAnim.tpitch = -Math.asin(THREE.MathUtils.clamp(_v1.y, -1, 1));
+    tAnim.idle = 0;
+  }
+
+  function animateRearTurret(rawDt) {
+    if (!rearTurretMesh) return;
+    const u = rearTurretMesh.userData;
+    tAnim.t += rawDt;
+    tAnim.idle += rawDt;
+    if (!input.lookBack && tAnim.idle > 1.2) {
+      // Idle: scan the rear hemisphere
+      tAnim.tyaw = Math.PI + Math.sin(tAnim.t * 0.7) * 0.9;
+      tAnim.tpitch = -0.12 + Math.sin(tAnim.t * 1.3) * 0.12;
+    }
+    let dy = tAnim.tyaw - tAnim.yaw;
+    dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    const k = Math.min(1, rawDt * (input.lookBack ? 22 : 10));
+    tAnim.yaw += dy * k;
+    tAnim.pitch += (tAnim.tpitch - tAnim.pitch) * k;
+    u.yawG.rotation.y = tAnim.yaw;
+    u.pitchG.rotation.x = tAnim.pitch;
+    u.sensor.rotation.y += rawDt * (tAnim.idle < 1.2 ? 9 : 2.5);
+    for (let i = 0; i < 2; i++) {
+      tAnim.recoil[i] = Math.max(0, tAnim.recoil[i] - rawDt * 4.5);
+      tAnim.flash[i] = Math.max(0, tAnim.flash[i] - rawDt * 7);
+      u.barrels[i].position.z = -0.2 * tAnim.recoil[i];
+      const f = u.flashes[i];
+      f.material.opacity = Math.min(1, tAnim.flash[i] * 1.8);
+      f.scale.setScalar(0.6 + tAnim.flash[i] * 1.6);
+      f.visible = tAnim.flash[i] > 0.01;
+    }
   }
 
   function fireRearTurret(dir) {
     aimTurretMesh(dir);
-    shipGroup.updateMatrixWorld(true);
-    const start = rearTurretMesh ? rearTurretMesh.localToWorld(new THREE.Vector3(0, 0.1, 1.0)) : shipPoint(0, 0.38, 1.4);
+    tAnim.side ^= 1;
+    const i = tAnim.side;
+    tAnim.recoil[i] = 1;
+    tAnim.flash[i] = 1;
+    let start;
+    if (rearTurretMesh) {
+      shipGroup.updateMatrixWorld(true);
+      const u = rearTurretMesh.userData;
+      start = u.pitchG.localToWorld(new THREE.Vector3(u.barrels[i].position.x, 0, 1.0));
+    } else start = shipPoint(0, 0.38, 1.4);
     spawnLaserBolt(start, dir, 0xff7ad9, 1, 0.1, 150);
   }
 
@@ -2574,6 +2639,7 @@ import * as THREE from 'three';
       updatePlanets(dt);
       updateRearAim();
       updateRearTurret(rawDt);
+      animateRearTurret(rawDt);
 
       // Spawning enemies & capsules
       game.spawnTimer -= dt;
