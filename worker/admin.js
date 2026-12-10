@@ -285,34 +285,52 @@ function escapeHtml(s) {
 // Ссылки на сервисы проекта для меню «Сервисы» и блока аналитики.
 const CF_ACCOUNT = '39148cef2920911ed2eb27c94b298b09';
 const METRIKA_ID = '114999504';
+
+// Логотипы: Telegram, Cloudflare и GitHub из Simple Icons (оригинальные знаки и цвета брендов),
+// у Метрики и hoster.kz берём их собственные favicon, при ошибке загрузки показываем букву.
+const SI = (d, color) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="' + color + '" d="' + d + '"/></svg>';
+const LOGOS = {
+  telegram: SI('M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z', '#26A5E4'),
+  cloudflare: SI('M16.5088 16.8447c.1475-.5068.0908-.9707-.1553-1.3154-.2246-.3164-.6045-.499-1.0615-.5205l-8.6592-.1123a.1559.1559 0 0 1-.1333-.0713c-.0283-.042-.0351-.0986-.021-.1553.0278-.084.1123-.1484.2036-.1562l8.7359-.1123c1.0351-.0489 2.1601-.8868 2.5537-1.9136l.499-1.3013c.0215-.0561.0293-.1128.0147-.168-.5625-2.5463-2.835-4.4453-5.5499-4.4453-2.5039 0-4.6284 1.6177-5.3876 3.8614-.4927-.3658-1.1187-.5625-1.794-.499-1.2026.119-2.1665 1.083-2.2861 2.2856-.0283.31-.0069.6128.0635.894C1.5683 13.171 0 14.7754 0 16.752c0 .1748.0142.3515.0352.5273.0141.083.0844.1475.1689.1475h15.9814c.0909 0 .1758-.0645.2032-.1553l.12-.4268zm2.7568-5.5634c-.0771 0-.1611 0-.2383.0112-.0566 0-.1054.0415-.127.0976l-.3378 1.1744c-.1475.5068-.0918.9707.1543 1.3164.2256.3164.6055.498 1.0625.5195l1.8437.1133c.0557 0 .1055.0263.1329.0703.0283.043.0351.1074.0214.1562-.0283.084-.1132.1485-.204.1553l-1.921.1123c-1.041.0488-2.1582.8867-2.5527 1.914l-.1406.3585c-.0283.0713.0215.1416.0986.1416h6.5977c.0771 0 .1474-.0489.169-.126.1122-.4082.1757-.837.1757-1.2803 0-2.6025-2.125-4.727-4.7344-4.727', '#F38020'),
+  github: SI('M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12', 'currentColor'),
+  metrika: '<img src="https://metrika.yandex.ru/favicon.ico" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer" data-fallback="М">',
+  hoster: '<img src="https://hoster.kz/favicon.ico" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer" data-fallback="H">',
+};
+
 const SERVICE_LINKS = [
   { group: 'Аналитика', items: [
-    { title: 'Яндекс Метрика', sub: 'Сводка, источники, время на сайте', href: 'https://metrika.yandex.ru/dashboard?id=' + METRIKA_ID },
-    { title: 'Вебвизор', sub: 'Записи визитов', href: 'https://metrika.yandex.ru/stat/visor?id=' + METRIKA_ID },
-    { title: 'Cloudflare Web Analytics', sub: 'Посещения и скорость сайта', href: 'https://dash.cloudflare.com/' + CF_ACCOUNT + '/web-analytics' },
+    { logo: 'metrika', title: 'Яндекс Метрика', sub: 'Сводка, источники, время на сайте', href: 'https://metrika.yandex.ru/dashboard?id=' + METRIKA_ID },
+    { logo: 'metrika', title: 'Вебвизор', sub: 'Записи визитов', href: 'https://metrika.yandex.ru/stat/visor?id=' + METRIKA_ID },
+    { logo: 'cloudflare', title: 'Cloudflare Web Analytics', sub: 'Посещения и скорость сайта', href: 'https://dash.cloudflare.com/' + CF_ACCOUNT + '/web-analytics' },
   ] },
   { group: 'Сервисы', items: [
-    { title: 'Telegram-бот', sub: '@ttxdev_orders_bot, заявки и вход в админку', href: 'https://t.me/ttxdev_orders_bot' },
-    { title: 'Cloudflare: хостинг', sub: 'Воркер ttxdev, деплой и логи', href: 'https://dash.cloudflare.com/' + CF_ACCOUNT + '/workers/services/view/ttxdev/production' },
-    { title: 'Cloudflare: DNS', sub: 'Записи зоны ttxdev.kz', href: 'https://dash.cloudflare.com/' + CF_ACCOUNT + '/ttxdev.kz/dns/records' },
-    { title: 'Cloudflare: база D1', sub: 'ttxdev-db, заявки и рейтинг', href: 'https://dash.cloudflare.com/' + CF_ACCOUNT + '/workers/d1' },
-    { title: 'hoster.kz', sub: 'Регистрация домена ttxdev.kz', href: 'https://hoster.kz/' },
-    { title: 'GitHub', sub: 'Код сайта и админки', href: 'https://github.com/totKtoXam/ttx.dev' },
+    { logo: 'telegram', title: 'Telegram-бот', sub: '@ttxdev_orders_bot, заявки и вход', href: 'https://t.me/ttxdev_orders_bot' },
+    { logo: 'cloudflare', title: 'Cloudflare: хостинг', sub: 'Воркер ttxdev, деплой и логи', href: 'https://dash.cloudflare.com/' + CF_ACCOUNT + '/workers/services/view/ttxdev/production' },
+    { logo: 'cloudflare', title: 'Cloudflare: DNS', sub: 'Записи зоны ttxdev.kz', href: 'https://dash.cloudflare.com/' + CF_ACCOUNT + '/ttxdev.kz/dns/records' },
+    { logo: 'cloudflare', title: 'Cloudflare: база D1', sub: 'ttxdev-db, заявки и рейтинг', href: 'https://dash.cloudflare.com/' + CF_ACCOUNT + '/workers/d1' },
+    { logo: 'hoster', title: 'hoster.kz', sub: 'Регистрация домена ttxdev.kz', href: 'https://hoster.kz/' },
+    { logo: 'github', title: 'GitHub', sub: 'Код сайта и админки', href: 'https://github.com/totKtoXam/ttx.dev' },
   ] },
 ];
 
-function renderServiceLinks(groups) {
+const EXT_ICON = '<svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+
+function renderServiceLinks(groups, compact) {
   return groups
     .map((g) =>
-      '<div class="dlg-block-title">' + escapeHtml(g.group) + '</div><div class="link-list">' +
+      (compact ? '' : '<div>') +
+      '<div class="' + (compact ? 'side-title' : 'dlg-block-title') + '">' + escapeHtml(g.group) + '</div>' +
+      '<div class="link-list' + (compact ? ' is-compact' : '') + '">' +
       g.items
         .map((i) =>
           '<a class="link-item" href="' + escapeHtml(i.href) + '" target="_blank" rel="noopener" data-ext>' +
-          '<span><b>' + escapeHtml(i.title) + '</b><small>' + escapeHtml(i.sub) + '</small></span>' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>'
+          '<span class="logo" data-logo="' + i.logo + '">' + LOGOS[i.logo] + '</span>' +
+          '<span class="link-text"><b>' + escapeHtml(i.title) + '</b>' + (compact ? '' : '<small>' + escapeHtml(i.sub) + '</small>') + '</span>' +
+          EXT_ICON + '</a>'
         )
         .join('') +
-      '</div>'
+      '</div>' +
+      (compact ? '' : '</div>')
     )
     .join('');
 }
@@ -783,6 +801,102 @@ export function renderAdminHtml(statuses, session) {
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     @media (min-width: 820px) { .toast { bottom: 22px; } }
 
+    /* Боковое меню (только десктоп; на мобильном остаётся нижняя навигация) */
+    .sidebar { display: contents; }
+    .sidebar > :not(.bottom-nav) { display: none; }
+    .side-title {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--pencil); margin: 18px 10px 6px;
+    }
+    .side-brand { display: flex; align-items: center; gap: 11px; padding: 4px 8px 6px; }
+    .side-btn {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      min-height: 38px; padding: 8px 10px; border: 0; border-radius: 9px;
+      background: transparent; color: var(--text); font: 500 13.5px/1.2 var(--font); cursor: pointer; text-align: left;
+    }
+    .side-btn:hover { background: var(--sheet-2); }
+    .side-btn svg { width: 18px; height: 18px; color: var(--pencil); flex: none; margin: 0 4px; }
+    .sidebar .side-btn { padding: 6px 8px; gap: 10px; }
+    .side-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+
+    @media (min-width: 1100px) {
+      .shell { display: grid; grid-template-columns: 264px minmax(0, 1fr); min-height: 100vh; }
+      body.has-detail .shell { grid-template-columns: 264px minmax(0, 1fr) 480px; }
+      .sidebar {
+        display: flex; flex-direction: column; gap: 2px;
+        position: sticky; top: 0; height: 100vh; overflow-y: auto;
+        padding: 18px 12px; background: var(--sheet); border-right: 1px solid var(--line);
+      }
+      .sidebar > :not(.bottom-nav) { display: revert; }
+      .sidebar > .side-brand, .sidebar > .side-foot, .sidebar > .link-list { display: flex; }
+      .sidebar .bottom-nav {
+        position: static; display: flex; flex-direction: column; gap: 2px;
+        background: transparent; border: 0; padding: 0; margin: 0; border-radius: 0;
+      }
+      .sidebar .nav-item { justify-content: flex-start; width: 100%; padding: 8px 10px; font-size: 13.5px; }
+      .sidebar .nav-pill { display: contents; }
+      .sidebar .nav-pill svg { order: 0; }
+      .sidebar .nav-label { order: 1; flex: 1; text-align: left; }
+      .sidebar .nav-count { order: 2; margin-left: auto; }
+      .app { max-width: 1240px; width: 100%; padding: 22px 32px 48px; }
+      .topbar .brand-icon, #statsBtn, #servicesBtn, #themeToggle, .topbar .logout-form { display: none; }
+      .topbar .brand-title { font-size: 22px; }
+      .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); align-items: start; }
+      body.has-detail .cards { grid-template-columns: 1fr; }
+      .toast { bottom: 22px; }
+
+      /* Карточка заявки открывается панелью справа, список остаётся виден */
+      #orderDialog.is-docked {
+        position: fixed; inset: 0 0 0 auto; margin: 0; width: 480px; height: 100vh; max-height: none;
+        border-radius: 0; border-width: 0 0 0 1px; box-shadow: -12px 0 40px rgba(0, 0, 0, .18);
+      }
+    }
+    .order-card.is-selected { border-color: var(--sc, var(--ink)); box-shadow: 0 0 0 1px var(--sc, var(--ink)) inset; }
+
+    /* На телефоне карточка заявки, аналитика и сервисы выезжают снизу листом */
+    @media (max-width: 819px) {
+      dialog:not(.confirm-dialog):modal {
+        margin: auto 0 0; width: 100%; max-width: 100%;
+        max-height: calc(var(--tg-viewport-stable-height, 100svh) - 28px - var(--safe-top));
+        border-radius: 20px 20px 0 0; border-width: 1px 0 0;
+        animation: sheet-up .22s ease-out;
+      }
+      dialog:not(.confirm-dialog) .dlg-head::before {
+        content: ""; position: absolute; left: 50%; top: 6px; width: 36px; height: 4px;
+        margin-left: -18px; border-radius: 2px; background: var(--line);
+      }
+      dialog:not(.confirm-dialog) .dlg-head { position: relative; padding-top: 18px; }
+    }
+    @keyframes sheet-up { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { dialog { animation: none !important; } }
+
+    /* Мобильная шапка остаётся видна при прокрутке */
+    @media (max-width: 819px) {
+      .topbar {
+        position: sticky; top: 0; z-index: 20; margin: 0 -14px 12px; padding: calc(8px + var(--safe-top)) 14px 8px;
+        background: color-mix(in srgb, var(--paper) 92%, transparent);
+        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      }
+      .app { padding-top: 0; }
+      #themeToggle, .topbar .logout-form { display: none; }
+    }
+    @media (min-width: 820px) { .sheet-settings { display: none; } }
+
+    /* Удаление заявки */
+    .btn-danger { background: var(--bad-soft); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
+    .btn-danger:hover { border-color: var(--bad); }
+    .danger-zone { display: flex; justify-content: flex-end; padding-top: 4px; border-top: 1px solid var(--line); }
+    .danger-zone .btn { margin-top: 12px; }
+    .confirm-dialog { width: min(400px, calc(100vw - 32px)); }
+    .confirm-body { padding: 22px 22px 18px; display: flex; flex-direction: column; gap: 10px; margin: 0; }
+    .confirm-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--bad-soft); color: var(--bad); }
+    .confirm-icon svg { width: 22px; height: 22px; }
+    .confirm-body h2 { margin: 4px 0 0; font-size: 17px; font-weight: 600; }
+    .confirm-body p { margin: 0; color: var(--pencil); font-size: 13.5px; line-height: 1.5; }
+    .confirm-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; padding: 6px 0; }
+    .confirm-check input { width: 17px; height: 17px; accent-color: var(--bad); }
+    .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
     /* Аналитика и сервисы */
     .link-list { display: flex; flex-direction: column; gap: 8px; }
     .link-list .btn { justify-content: center; text-decoration: none; }
@@ -794,7 +908,24 @@ export function renderAdminHtml(statuses, session) {
     .link-item:hover { border-color: var(--ink); }
     .link-item b { display: block; font-weight: 600; font-size: 14px; }
     .link-item small { display: block; color: var(--pencil); font-size: 12.5px; margin-top: 1px; }
-    .link-item svg { width: 16px; height: 16px; flex: none; color: var(--pencil); }
+    .link-item .ext { width: 16px; height: 16px; flex: none; color: var(--pencil); }
+    .link-item { justify-content: flex-start; }
+    .link-item .link-text { flex: 1; min-width: 0; }
+    .logo {
+      width: 34px; height: 34px; flex: none; border-radius: 9px; display: grid; place-items: center;
+      background: var(--paper); border: 1px solid var(--line); color: var(--text); overflow: hidden;
+    }
+    .logo svg, .logo img { width: 20px; height: 20px; display: block; }
+    .logo .logo-letter { font-weight: 700; font-size: 14px; }
+    .logo[data-logo="metrika"] .logo-letter { color: #FC3F1D; }
+    .link-list.is-compact { gap: 2px; }
+    .link-list.is-compact .link-item { padding: 6px 8px; border: 0; background: transparent; border-radius: 9px; gap: 10px; }
+    .link-list.is-compact .link-item:hover { background: var(--sheet-2); }
+    .link-list.is-compact .logo { width: 26px; height: 26px; border-radius: 7px; }
+    .link-list.is-compact .logo svg, .link-list.is-compact .logo img { width: 16px; height: 16px; }
+    .link-list.is-compact .link-item b { font-weight: 500; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .link-list.is-compact .ext { opacity: 0; width: 14px; height: 14px; }
+    .link-list.is-compact .link-item:hover .ext { opacity: 1; }
     .period-switch { display: flex; gap: 6px; }
     .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     @media (min-width: 560px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
@@ -810,6 +941,65 @@ export function renderAdminHtml(statuses, session) {
   </style>
 </head>
 <body>
+  <div class="shell">
+  <aside class="sidebar" aria-label="Меню админки">
+    <div class="side-brand">
+      ${LOGO_SVG}
+      <div>
+        <div class="brand-title">ttx.dev</div>
+        <div class="brand-sub">${userName ? userName + ' · ' : ''}админка</div>
+      </div>
+    </div>
+    <div class="side-title">Заявки</div>
+      <nav class="bottom-nav" id="bottomNav" aria-label="Разделы заявок">
+        <button type="button" class="nav-item" data-tab="all" aria-current="page">
+          <span class="nav-pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>
+            <span class="nav-count" id="cntAll">0</span>
+          </span>
+          <span class="nav-label">Все</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="new">
+          <span class="nav-pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            <span class="nav-count" id="cntNew">0</span>
+          </span>
+          <span class="nav-label">Новые</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="active">
+          <span class="nav-pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+            <span class="nav-count" id="cntActive">0</span>
+          </span>
+          <span class="nav-label">В работе</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="done">
+          <span class="nav-pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <span class="nav-count" id="cntDone">0</span>
+          </span>
+          <span class="nav-label">Завершено</span>
+        </button>
+      </nav>
+    <div class="side-title">Инструменты</div>
+    <button type="button" class="side-btn" id="sideStatsBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+      <span>Аналитика</span>
+    </button>
+    ${renderServiceLinks(SERVICE_LINKS, true)}
+    <div class="side-foot">
+      <button type="button" class="side-btn" id="sideThemeBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+        <span id="sideThemeLabel">Тема</span>
+      </button>
+      <form method="POST" action="/admin/auth/logout" class="logout-form" style="margin:0">
+        <button type="submit" class="side-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>
+          <span>Выйти</span>
+        </button>
+      </form>
+    </div>
+  </aside>
   <div class="app">
     <header class="topbar">
       <div class="brand">
@@ -840,36 +1030,6 @@ export function renderAdminHtml(statuses, session) {
       </div>
     </header>
 
-    <nav class="bottom-nav" id="bottomNav" aria-label="Разделы заявок">
-      <button type="button" class="nav-item" data-tab="all" aria-current="page">
-        <span class="nav-pill">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>
-          <span class="nav-count" id="cntAll">0</span>
-        </span>
-        <span class="nav-label">Все</span>
-      </button>
-      <button type="button" class="nav-item" data-tab="new">
-        <span class="nav-pill">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
-          <span class="nav-count" id="cntNew">0</span>
-        </span>
-        <span class="nav-label">Новые</span>
-      </button>
-      <button type="button" class="nav-item" data-tab="active">
-        <span class="nav-pill">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
-          <span class="nav-count" id="cntActive">0</span>
-        </span>
-        <span class="nav-label">В работе</span>
-      </button>
-      <button type="button" class="nav-item" data-tab="done">
-        <span class="nav-pill">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-          <span class="nav-count" id="cntDone">0</span>
-        </span>
-        <span class="nav-label">Завершено</span>
-      </button>
-    </nav>
 
     <section class="summary-card" aria-label="Сводка">
       <div class="summary-left">
@@ -958,6 +1118,7 @@ export function renderAdminHtml(statuses, session) {
       <div class="empty-state">Загружаем заявки…</div>
     </div>
   </div>
+  </div>
 
   <dialog id="orderDialog" closedby="any" aria-labelledby="dialogTitle">
     <div class="dlg-head">
@@ -1013,7 +1174,31 @@ export function renderAdminHtml(statuses, session) {
         </button>
       </form>
     </div>
-    <div class="dlg-body">${renderServiceLinks(SERVICE_LINKS)}</div>
+    <div class="dlg-body">
+      ${renderServiceLinks(SERVICE_LINKS)}
+      <div class="sheet-settings">
+        <div class="dlg-block-title">Настройки</div>
+        <div class="link-list">
+          <button type="button" class="btn" id="sheetThemeBtn"><span id="sheetThemeLabel">Тема</span></button>
+          <form method="POST" action="/admin/auth/logout" class="logout-form" style="margin:0"><button type="submit" class="btn" style="width:100%">Выйти из админки</button></form>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="confirmDialog" class="confirm-dialog" aria-labelledby="confirmTitle">
+    <form method="dialog" class="confirm-body">
+      <div class="confirm-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>
+      </div>
+      <h2 id="confirmTitle">Удалить заявку?</h2>
+      <p id="confirmText">Заявка пропадёт из админки и базы. Отменить это нельзя.</p>
+      <label class="confirm-check"><input type="checkbox" id="confirmTg"> Удалить и сообщение в Telegram</label>
+      <div class="confirm-actions">
+        <button type="submit" value="cancel" class="btn" autofocus>Отмена</button>
+        <button type="submit" value="delete" class="btn btn-danger" id="confirmDeleteBtn">Удалить</button>
+      </div>
+    </form>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1359,6 +1544,7 @@ export function renderAdminHtml(statuses, session) {
         })
         .join('');
 
+      requestAnimationFrame(markSelected);
       elList.querySelectorAll('.order-card').forEach((card) => {
         card.addEventListener('click', (ev) => {
           if (ev.target.closest('[data-stop]') || card.dataset.justSwiped === '1') return;
@@ -1531,16 +1717,89 @@ export function renderAdminHtml(statuses, session) {
         '<div>' +
           '<div class="dlg-block-title">История</div>' +
           '<ul class="hist-list">' + histHtml + '</ul>' +
+        '</div>' +
+        '<div class="danger-zone">' +
+          '<button type="button" class="btn btn-danger" id="dlgDeleteBtn">' +
+            '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>' +
+            'Удалить заявку</button>' +
         '</div>';
+      elDialogBody.querySelector('#dlgDeleteBtn').addEventListener('click', () => confirmDelete(o));
 
       elDialogBody.querySelector('#dlgStatusSelect')?.addEventListener('change', (ev) => updateStatus(o.id, ev.target.value, ev.target));
       elDialogBody.querySelector('#dlgPrevBtn')?.addEventListener('click', (ev) => { if (prevSt) updateStatus(o.id, prevSt.id, ev.currentTarget); });
       elDialogBody.querySelector('#dlgNextBtn')?.addEventListener('click', (ev) => { if (nextSt) updateStatus(o.id, nextSt.id, ev.currentTarget); });
 
+      markSelected();
+      if (isDesktop()) {
+        // На десктопе карточка открывается панелью справа, список остаётся рабочим
+        if (elDialog.open && !elDialog.classList.contains('is-docked')) elDialog.close();
+        elDialog.classList.add('is-docked');
+        elDialog.setAttribute('closedby', 'closerequest');
+        document.body.classList.add('has-detail');
+        if (!elDialog.open) elDialog.show();
+        elDialogBody.scrollTop = 0;
+        return;
+      }
+      elDialog.classList.remove('is-docked');
+      elDialog.setAttribute('closedby', 'any');
       if (!elDialog.open) {
         elDialog.showModal();
         tgApp?.BackButton?.show();
         tgApp?.HapticFeedback?.impactOccurred('light');
+      }
+    }
+
+    const desktopMq = window.matchMedia('(min-width: 1100px)');
+    function isDesktop() { return desktopMq.matches; }
+    desktopMq.addEventListener('change', () => { if (elDialog.open) elDialog.close(); });
+
+    function markSelected() {
+      elList.querySelectorAll('.order-card').forEach((c) => {
+        c.classList.toggle('is-selected', Number(c.dataset.open) === activeOrderId && elDialog.classList.contains('is-docked'));
+      });
+    }
+
+    /* ---------- Удаление заявки ---------- */
+    const elConfirm = document.getElementById('confirmDialog');
+    function confirmDelete(o) {
+      document.getElementById('confirmTitle').textContent = 'Удалить заявку № ' + o.id + '?';
+      document.getElementById('confirmText').textContent =
+        'Заявка от «' + (o.client.name || 'клиента') + '» пропадёт из админки и базы. Отменить это нельзя.';
+      const tgBox = document.getElementById('confirmTg');
+      tgBox.checked = false;
+      tgBox.closest('label').style.display = o.telegram_url || o.message_id ? '' : 'none';
+      elConfirm.returnValue = '';
+      elConfirm.showModal();
+      tgApp?.HapticFeedback?.notificationOccurred?.('warning');
+      elConfirm.addEventListener('close', function onClose() {
+        elConfirm.removeEventListener('close', onClose);
+        if (elConfirm.returnValue === 'delete') deleteOrder(o.id, tgBox.checked);
+      });
+    }
+
+    async function deleteOrder(orderId, withTelegram) {
+      try {
+        const res = await fetch('/admin/api/orders/' + orderId, {
+          method: 'DELETE',
+          headers: apiHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ telegram: Boolean(withTelegram) }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || 'HTTP ' + res.status);
+        orders = orders.filter((x) => x.id !== orderId);
+        if (elDialog.open && activeOrderId === orderId) elDialog.close();
+        populateCountryFilter();
+        renderSummary();
+        renderStageStrip();
+        renderCards();
+        tgApp?.HapticFeedback?.notificationOccurred?.('success');
+        showToast(
+          withTelegram && !data.telegram_deleted
+            ? 'Заявка удалена, сообщение в Telegram удалить не удалось'
+            : 'Заявка № ' + orderId + ' удалена'
+        );
+      } catch (err) {
+        showToast('Не удалось удалить: ' + err.message);
       }
     }
 
@@ -1687,6 +1946,10 @@ export function renderAdminHtml(statuses, session) {
       elThemeBtn.innerHTML = meta.svg;
       elThemeBtn.title = 'Тема: ' + meta.label;
       elThemeBtn.setAttribute('aria-label', 'Тема: ' + meta.label);
+      const sideLabel = document.getElementById('sideThemeLabel');
+      if (sideLabel) sideLabel.textContent = 'Тема: ' + meta.label.toLowerCase();
+      const sheetLabel = document.getElementById('sheetThemeLabel');
+      if (sheetLabel) sheetLabel.textContent = 'Тема: ' + meta.label.toLowerCase();
     }
 
     applyTheme(getThemePref());
@@ -1776,6 +2039,26 @@ export function renderAdminHtml(statuses, session) {
       tgApp?.BackButton?.show();
     }
     document.getElementById('statsBtn').addEventListener('click', () => { openSheet(elStats); loadStats(); });
+    document.getElementById('sideStatsBtn').addEventListener('click', () => { openSheet(elStats); loadStats(); });
+    document.getElementById('sideThemeBtn').addEventListener('click', () => document.getElementById('themeToggle').click());
+    document.getElementById('sheetThemeBtn').addEventListener('click', () => document.getElementById('themeToggle').click());
+
+    // Если favicon сервиса не загрузился, показываем первую букву
+    document.addEventListener('error', (ev) => {
+      const img = ev.target;
+      if (!(img instanceof HTMLImageElement) || !img.dataset.fallback) return;
+      const span = document.createElement('span');
+      span.className = 'logo-letter';
+      span.textContent = img.dataset.fallback;
+      img.replaceWith(span);
+    }, true);
+    document.querySelectorAll('img[data-fallback]').forEach((img) => {
+      if (img.complete && !img.naturalWidth) img.dispatchEvent(new Event('error'));
+    });
+
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && elDialog.open && elDialog.classList.contains('is-docked') && !document.querySelector('dialog:modal')) elDialog.close();
+    });
     document.getElementById('servicesBtn').addEventListener('click', () => openSheet(elServices));
     elStats.querySelectorAll('[data-days]').forEach((b) => {
       b.addEventListener('click', () => {
@@ -1820,13 +2103,16 @@ export function renderAdminHtml(statuses, session) {
         return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
       };
       let downOutside = false;
-      elDialog.addEventListener('pointerdown', (e) => { downOutside = outside(e, elDialog); });
+      elDialog.addEventListener('pointerdown', (e) => { downOutside = elDialog.matches(':modal') && outside(e, elDialog); });
       elDialog.addEventListener('pointerup', (e) => { if (downOutside && outside(e, elDialog)) elDialog.close(); });
     }
     tgApp?.BackButton?.onClick(() => { if (elDialog.open) elDialog.close(); });
     elDialog.addEventListener('close', () => {
       elDialog.returnValue = '';
       activeOrderId = null;
+      elDialog.classList.remove('is-docked');
+      document.body.classList.remove('has-detail');
+      markSelected();
       tgApp?.BackButton?.hide();
     });
 
