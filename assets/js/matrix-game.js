@@ -66,27 +66,34 @@ import * as THREE from 'three';
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
+  // Тексты игры лежат в словарях сайта (assets/js/i18n/*.js, раздел game)
+  const I18N = window.TTX_I18N;
+  const T = (key, vars) => (I18N ? I18N.t('game.' + key, vars) : key);
+  const LOCALE = (I18N && I18N.locale) || 'ru-RU';
+  const itemName = (item) => T(`items.${item.id}.name`);
+  const itemDesc = (item) => T(`items.${item.id}.desc`);
+
   /* ---------- Hangar / Shop Catalog & Persistent Player Profile ---------- */
   const SHOP_CATALOG = {
     ships: [
-      { id: 'vector', name: 'Вектор-01', price: 0, maxShields: 3, fireMult: 1.0, wingSpan: 1.75, desc: 'Сбалансированный матричный перехватчик. 3 щита.' },
-      { id: 'phantom', name: 'Фантом-X', price: 650, maxShields: 3, fireMult: 0.8, wingSpan: 1.55, desc: 'Лёгкий двухкилевой истребитель. +25% скорострельность.' },
-      { id: 'valkyrie', name: 'Валькирия-Z', price: 1500, maxShields: 4, fireMult: 0.9, wingSpan: 2.05, desc: 'Тяжёлый штурмовик с 4 двигателями. 4 щита, +10% огонь.' },
+      { id: 'vector', price: 0, maxShields: 3, fireMult: 1.0, wingSpan: 1.75 },
+      { id: 'phantom', price: 650, maxShields: 3, fireMult: 0.8, wingSpan: 1.55 },
+      { id: 'valkyrie', price: 1500, maxShields: 4, fireMult: 0.9, wingSpan: 2.05 },
     ],
     weapons: [
-      { id: 'twin', name: 'Двойной лазер', price: 0, desc: 'Классические парные импульсы с быстрой перезарядкой.' },
-      { id: 'plasma', name: 'Плазма-пушка', price: 500, desc: 'Крупные сгустки плазмы с двойным уроном по броне и боссам.' },
-      { id: 'spread', name: 'Веерный залп', price: 1100, desc: '3 луча веером (в Овердрайве — 5 лучей по широкому сектору).' },
+      { id: 'twin', price: 0 },
+      { id: 'plasma', price: 500 },
+      { id: 'spread', price: 1100 },
     ],
     drones: [
-      { id: 'drone_left', name: 'Дрон-защитник', price: 750, desc: 'Парит слева от корабля и сам сбивает ближайших врагов и сферы.' },
-      { id: 'turret_right', name: 'Турель-перехватчик', price: 1200, desc: 'Парит справа и ведёт быстрый огонь золотыми импульсами.' },
+      { id: 'drone_left', price: 750 },
+      { id: 'turret_right', price: 1200 },
     ],
     skins: [
-      { id: 'matrix', name: 'Неон Матрицы', price: 0, wire: 0x00ff76, hull: 0x05180d, laser: 0x00ff88, spark: 0x00ff76, desc: 'Классический изумрудный код Матрицы.' },
-      { id: 'frost', name: 'Ледяная Звезда', price: 400, wire: 0x7ce8ff, hull: 0x071828, laser: 0x8ef2ff, spark: 0xb8f6ff, desc: 'Зимний кристаллический корпус и морозные вспышки.' },
-      { id: 'newyear', name: 'Новогоднее Золото', price: 600, wire: 0xffe066, hull: 0x260912, laser: 0xffd24c, spark: 0xffe885, desc: 'Праздничный рубиново-золотой корпус со звёздными искрами.' },
-      { id: 'amethyst', name: 'Кибер-Аметист', price: 500, wire: 0xc88cff, hull: 0x160a28, laser: 0xd9a8ff, spark: 0xe2b8ff, desc: 'Неоновый фиолетово-лавандовый стиль метавселенной.' },
+      { id: 'matrix', price: 0, wire: 0x00ff76, hull: 0x05180d, laser: 0x00ff88, spark: 0x00ff76 },
+      { id: 'frost', price: 400, wire: 0x7ce8ff, hull: 0x071828, laser: 0x8ef2ff, spark: 0xb8f6ff },
+      { id: 'newyear', price: 600, wire: 0xffe066, hull: 0x260912, laser: 0xffd24c, spark: 0xffe885 },
+      { id: 'amethyst', price: 500, wire: 0xc88cff, hull: 0x160a28, laser: 0xd9a8ff, spark: 0xe2b8ff },
     ],
   };
 
@@ -189,14 +196,14 @@ import * as THREE from 'three';
   function renderBoard(container, scores, highlightId = null) {
     if (!container) return;
     if (!scores || !scores.length) {
-      container.innerHTML = '<div class="mx-board__empty">Пока нет записей. Стань первым в рейтинге.</div>';
+      container.innerHTML = `<div class="mx-board__empty">${T('board.empty')}</div>`;
       return;
     }
     const rows = scores.slice(0, 10).map((r, i) => {
       const cls = highlightId && r.id === highlightId ? ' class="is-me"' : '';
-      return `<tr${cls}><td>#${i + 1}</td><td>${escapeHtml(r.nickname || 'Пилот')}</td><td>${Number(r.score || 0).toLocaleString('ru-RU')}</td><td>${r.kills || 0}</td><td>В${r.wave || 1}</td></tr>`;
+      return `<tr${cls}><td>#${i + 1}</td><td>${escapeHtml(r.nickname || T('board.pilot'))}</td><td>${Number(r.score || 0).toLocaleString(LOCALE)}</td><td>${r.kills || 0}</td><td>${T('board.waveShort', { n: r.wave || 1 })}</td></tr>`;
     }).join('');
-    container.innerHTML = `<table><thead><tr><th>#</th><th>Пилот</th><th>Счёт</th><th>Цели</th><th>Волна</th></tr></thead><tbody>${rows}</tbody></table>`;
+    container.innerHTML = `<table><thead><tr><th>#</th><th>${T('board.pilot')}</th><th>${T('board.score')}</th><th>${T('board.kills')}</th><th>${T('board.wave')}</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   /* ---------- Procedural Web Audio Synth ---------- */
@@ -617,7 +624,7 @@ import * as THREE from 'three';
       game.shake = 0.5;
       if (shieldBubbleMesh) shieldBubbleMesh.visible = game.bubbleHits > 0;
       playSound('power');
-      showToast(game.bubbleHits > 0 ? 'ЭНЕРГО-ЩИТ ПОГЛОТИЛ УДАР' : 'ЭНЕРГО-ЩИТ РАЗРЯЖЕН');
+      showToast(T(game.bubbleHits > 0 ? 'toast.bubbleHit' : 'toast.bubbleDown'));
       return;
     }
     game.shields -= 1;
@@ -625,7 +632,7 @@ import * as THREE from 'three';
     game.invuln = 1.35;
     game.shake = 1.0;
     playSound('hit');
-    showToast(game.shields > 0 ? msg : 'ЩИТ РАЗРУШЕН');
+    showToast(game.shields > 0 ? msg : T('toast.shieldDown'));
     if (game.shields <= 0) triggerGameOver();
     updateHUD();
   }
@@ -726,11 +733,11 @@ import * as THREE from 'three';
   /* ---------- 5 Effect Capsules (Heal, Shield Dome, Overdrive, Credits x2, EMP) ---------- */
   function spawnCapsule(pos = null) {
     const types = [
-      { kind: 'heal', color: 0x00ff88, label: '+1 ЩИТ · РЕМОНТ' },
-      { kind: 'bubble', color: 0x5ce6ff, label: 'ЭНЕРГО-ЩИТ (2 УДАРА)' },
-      { kind: 'overdrive', color: 0xffe066, label: 'ОВЕРДРАЙВ · 8 СЕК' },
-      { kind: 'credits2x', color: 0xc88cff, label: 'КРЕДИТЫ x2 · 10 СЕК' },
-      { kind: 'emp', color: 0x26ffd8, label: 'ЗАРЯД EMP +55%' },
+      { kind: 'heal', color: 0x00ff88, label: T('toast.heal') },
+      { kind: 'bubble', color: 0x5ce6ff, label: T('toast.bubble') },
+      { kind: 'overdrive', color: 0xffe066, label: T('toast.overdrive') },
+      { kind: 'credits2x', color: 0xc88cff, label: T('toast.credits2x') },
+      { kind: 'emp', color: 0x26ffd8, label: T('toast.emp') },
     ];
     const spec = types[Math.floor(Math.random() * types.length)];
     const g = new THREE.Group();
@@ -770,7 +777,7 @@ import * as THREE from 'three';
     let name, color, ring1, ring2, pattern;
 
     if (bossIndex === 0) {
-      name = 'СТРАЖ МАТРИЦЫ'; color = 0xff4d6d; pattern = 'burst';
+      name = T('bosses.0'); color = 0xff4d6d; pattern = 'burst';
       const core = new THREE.OctahedronGeometry(2.3, 1);
       g.add(new THREE.Mesh(core, new THREE.MeshStandardMaterial({ color: 0x22060c, emissive: 0x5c0a18, metalness: 0.7 })));
       g.add(new THREE.LineSegments(new THREE.EdgesGeometry(core), new THREE.LineBasicMaterial({ color })));
@@ -779,7 +786,7 @@ import * as THREE from 'three';
       ring2.rotation.x = Math.PI * 0.5;
       g.add(ring1, ring2);
     } else if (bossIndex === 1) {
-      name = 'АРХИТЕКТОР · ГИПЕРКУБ'; color = 0xffb347; pattern = 'fan';
+      name = T('bosses.1'); color = 0xffb347; pattern = 'fan';
       const outer = new THREE.BoxGeometry(3.8, 3.8, 3.8);
       const inner = new THREE.BoxGeometry(2.1, 2.1, 2.1);
       g.add(new THREE.Mesh(inner, new THREE.MeshStandardMaterial({ color: 0x261604, emissive: 0x704208 })));
@@ -787,7 +794,7 @@ import * as THREE from 'three';
       ring2 = new THREE.LineSegments(new THREE.EdgesGeometry(inner), new THREE.LineBasicMaterial({ color: 0x00ff76 }));
       g.add(ring1, ring2);
     } else {
-      name = 'ЛЕВИАФАН ЗИМЫ'; color = 0x7ce8ff; pattern = 'double';
+      name = T('bosses.2'); color = 0x7ce8ff; pattern = 'double';
       const core = new THREE.IcosahedronGeometry(2.6, 0);
       g.add(new THREE.Mesh(core, new THREE.MeshStandardMaterial({ color: 0x061b2e, emissive: 0x165578, metalness: 0.8 })));
       g.add(new THREE.LineSegments(new THREE.EdgesGeometry(core), new THREE.LineBasicMaterial({ color: 0xb8f6ff })));
@@ -802,7 +809,7 @@ import * as THREE from 'three';
 
     const maxHp = 24 + game.wave * 5;
     boss = { mesh: g, name, color, pattern, ring1, ring2, hp: maxHp, maxHp, radius: 3.3, fireTimer: 1.3, phase: 0 };
-    showToast(`БОСС · ${name}`);
+    showToast(T('toast.boss', { name }));
     updateHUD();
   }
 
@@ -900,7 +907,7 @@ import * as THREE from 'three';
     game.emp = 0;
     game.shake = 0.85;
     playSound('emp');
-    showToast('EMP-ИМПУЛЬС МАТРИЦЫ');
+    showToast(T('toast.empPulse'));
 
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(1.2, 0.16, 10, 48),
@@ -945,7 +952,7 @@ import * as THREE from 'three';
     game.shake = 1.0;
     spawnCapsule(bPos);
     playSound('emp');
-    showToast('БОСС УНИЧТОЖЕН · +280 ₡');
+    showToast(T('toast.bossDown'));
     updateHUD();
   }
 
@@ -1029,7 +1036,7 @@ import * as THREE from 'three';
     if (saveBtn) saveBtn.disabled = false;
     if (saveStatusEl) saveStatusEl.textContent = '';
     updateHUD();
-    showToast('МАТРИЦА АКТИВИРОВАНА · ВОЛНА 1');
+    showToast(T('toast.start'));
   }
 
   function renderMatrixRain(scale) {
@@ -1066,7 +1073,7 @@ import * as THREE from 'three';
     finalKillsEl.textContent = String(game.kills);
     if (nickInput && !nickInput.value) nickInput.value = localStorage.getItem(NICK_KEY) || '';
     gameOverEl.hidden = false;
-    overBoardList.innerHTML = '<div class="mx-board__empty">Загрузка рейтинга...</div>';
+    overBoardList.innerHTML = `<div class="mx-board__empty">${T('board.loading')}</div>`;
     renderBoard(overBoardList, await fetchLeaderboard());
   }
 
@@ -1083,16 +1090,16 @@ import * as THREE from 'three';
       const equipped = currentShopTab === 'drones'
         ? owned
         : profile[currentShopTab.slice(0, -1)] === item.id;
-      let btnLabel = `${item.price} ₡ · Купить`;
+      let btnLabel = T('shop.buy', { price: item.price });
       let disabled = '';
-      if (equipped) { btnLabel = 'Установлено'; disabled = 'disabled'; }
-      else if (owned) { btnLabel = 'Выбрать'; }
+      if (equipped) { btnLabel = T('shop.equipped'); disabled = 'disabled'; }
+      else if (owned) { btnLabel = T('shop.select'); }
       else if (profile.credits < item.price) { disabled = 'disabled'; }
 
       return `<div class="mx-item${equipped ? ' is-equipped' : ''}">
         <div>
-          <div class="mx-item__top"><strong>${item.name}</strong><span class="mx-item__price">${item.price ? item.price + ' ₡' : 'Базовый'}</span></div>
-          <p>${item.desc}</p>
+          <div class="mx-item__top"><strong>${itemName(item)}</strong><span class="mx-item__price">${item.price ? item.price + ' ₡' : T('shop.base')}</span></div>
+          <p>${itemDesc(item)}</p>
         </div>
         <button type="button" class="mx-btn${equipped ? ' mx-btn--primary' : ''}" data-buy-cat="${currentShopTab}" data-buy-id="${item.id}" ${disabled}>${btnLabel}</button>
       </div>`;
@@ -1177,11 +1184,11 @@ import * as THREE from 'three';
           spawnBoss();
         } else {
           const unlocks = {
-            2: 'ВОЛНА 2 · КОМЕТЫ И ДРОНЫ',
-            4: 'ВОЛНА 4 · МИНЫ И СПЛИТТЕРЫ',
-            5: 'ВОЛНА 5 · КРИСТАЛЛЫ-СНАЙПЕРЫ',
+            2: T('toast.wave2'),
+            4: T('toast.wave4'),
+            5: T('toast.wave5'),
           };
-          showToast(unlocks[game.wave] || `ВОЛНА ${game.wave} · УСКОРЕНИЕ`);
+          showToast(unlocks[game.wave] || T('toast.waveN', { n: game.wave }));
         }
       }
 
@@ -1412,7 +1419,7 @@ import * as THREE from 'three';
       if (!game.over && Math.abs(es.mesh.position.z) < 1.4 && hitsShip(es.mesh.position.x, es.mesh.position.y, 0.55)) {
         scene.remove(es.mesh);
         enemyShots.splice(i, 1);
-        damagePlayer('ПОПАДАНИЕ ВРАГА');
+        damagePlayer(T('toast.enemyHit'));
         continue;
       }
 
@@ -1496,7 +1503,7 @@ import * as THREE from 'three';
         spawnExplosion(t.mesh.position, t.color, 16);
         scene.remove(t.mesh);
         targets.splice(i, 1);
-        damagePlayer('СТОЛКНОВЕНИЕ');
+        damagePlayer(T('toast.collision'));
         continue;
       }
 
@@ -1569,13 +1576,13 @@ import * as THREE from 'three';
 
   function toggleCamera() {
     game.firstPerson = !game.firstPerson;
-    camBtn.textContent = game.firstPerson ? '1-е лицо [V]' : '3-е лицо [V]';
-    showToast(game.firstPerson ? 'ВИД ИЗ КОКПИТА (1P)' : 'ВИД ОТ 3-ГО ЛИЦА (3P)');
+    camBtn.textContent = T(game.firstPerson ? 'btn.cam1' : 'btn.cam3');
+    showToast(T(game.firstPerson ? 'toast.view1' : 'toast.view3'));
   }
 
   function toggleMute() {
     muted = !muted;
-    muteBtn.textContent = muted ? 'Звук: выкл' : 'Звук: вкл';
+    muteBtn.textContent = T(muted ? 'btn.soundOff' : 'btn.soundOn');
   }
 
   function openShopModal() {
@@ -1596,7 +1603,7 @@ import * as THREE from 'three';
     paused = true;
     shopModal.hidden = true;
     boardModal.hidden = false;
-    hudBoardList.innerHTML = '<div class="mx-board__empty">Загрузка рейтинга...</div>';
+    hudBoardList.innerHTML = `<div class="mx-board__empty">${T('board.loading')}</div>`;
     renderBoard(hudBoardList, await fetchLeaderboard());
   }
 
@@ -1610,13 +1617,13 @@ import * as THREE from 'three';
     saveForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (game.scoreSaved || game.score <= 0) return;
-      const nick = (nickInput.value || '').trim().slice(0, 24) || 'Пилот';
+      const nick = (nickInput.value || '').trim().slice(0, 24) || T('board.pilot');
       try { localStorage.setItem(NICK_KEY, nick); } catch {}
       saveBtn.disabled = true;
-      saveStatusEl.textContent = 'Сохраняем результат...';
+      saveStatusEl.textContent = T('over.saving');
       const res = await submitLeaderboardScore(nick, game.score, game.kills, game.wave);
       game.scoreSaved = true;
-      saveStatusEl.textContent = `Записано в рейтинг · Ваше место: #${res.rank}`;
+      saveStatusEl.textContent = T('over.saved', { rank: res.rank });
       renderBoard(overBoardList, res.scores, res.id);
     });
   }

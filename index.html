@@ -255,13 +255,13 @@
             </div>
 
             <form class="sentence" id="calcForm" onsubmit="return false">
-              <p><span>Нужна </span><span class="pick"><select name="complexity" data-i18n-attr="aria-label:ui.calc.ariaComplexity" aria-label="Сложность процессов" data-render="sel-complexity"></select></span><span> для </span><span class="pick"><select name="users" data-i18n-attr="aria-label:ui.calc.ariaUsers" aria-label="Сколько человек будет пользоваться" data-render="sel-users"></select></span><span> человек, нагрузка — </span><span class="pick"><select name="data" data-i18n-attr="aria-label:ui.calc.ariaData" aria-label="Сколько заявок, заказов и сообщений в день" data-render="sel-data"></select></span><span> действий в&nbsp;день.</span></p>
+              <p><span data-i18n="ui.calc.s1">Нужно сделать </span><span class="pick"><select name="complexity" data-i18n-attr="aria-label:ui.calc.ariaComplexity" aria-label="Сложность процессов" data-render="sel-complexity"></select></span><span data-i18n="ui.calc.s2">, пользователей </span><span class="pick"><select name="users" data-i18n-attr="aria-label:ui.calc.ariaUsers" aria-label="Сколько человек будет пользоваться" data-render="sel-users"></select></span><span data-i18n="ui.calc.s3">, заявок, заказов и&nbsp;сообщений в&nbsp;день </span><span class="pick"><select name="data" data-i18n-attr="aria-label:ui.calc.ariaData" aria-label="Сколько заявок, заказов и сообщений в день" data-render="sel-data"></select></span><span data-i18n="ui.calc.s4">.</span></p>
             </form>
             <p class="sheet__what" id="calcWhat"></p>
             <div class="disc" id="calcDisc"></div>
 
             <div class="sheet__sum" aria-live="polite">
-              <p class="sheet__total"><span id="calcTotalLabel">Стоимость:</span> <mark id="calcTotal">от 1 380 000 ₸</mark></p>
+              <p class="sheet__total"><span id="calcTotalLabel" data-i18n="ui.calc.total">Ориентир:</span> <mark id="calcTotal">от 1 380 000 ₸</mark></p>
               <p class="sheet__disc" id="calcDiscLine"></p>
               <p class="sheet__term" id="calcTerm"></p>
               <p class="sheet__lines" id="calcLines"></p>
@@ -404,11 +404,11 @@
 
   <!-- Easter Egg Launch Button (Matrix 3D Spaceship Game; other games hidden for now) -->
   <div class="egg-dock" id="eggLauncher">
-    <button type="button" id="v3LaunchBtn" class="launch-egg" aria-label="Запуск секретного режима Матрицы" title="Запуск">
+    <button type="button" id="v3LaunchBtn" class="launch-egg" data-i18n-attr="aria-label:game.launchAria;title:game.launch" aria-label="Запуск секретного режима Матрицы" title="Запуск">
       <span class="launch-egg__ring" aria-hidden="true"></span>
       <span class="launch-egg__core" aria-hidden="true"></span>
       <span class="launch-egg__code" aria-hidden="true">01</span>
-      <span class="launch-egg__label" data-text="Запуск">Запуск</span>
+      <span class="launch-egg__label" data-text="Запуск" data-i18n="game.launch" data-i18n-attr="data-text:game.launch">Запуск</span>
     </button>
   </div>
 
@@ -537,7 +537,7 @@
   </div>
 
   <!-- Fullscreen Matrix 3D Mini-Game Overlay (mounted inactive until Launch) -->
-  <div id="matrixGame" class="mx-overlay" hidden aria-hidden="true" role="dialog" aria-label="Матрица — космическая мини-игра">
+  <div id="matrixGame" class="mx-overlay" hidden aria-hidden="true" role="dialog" data-i18n-attr="aria-label:game.dialogAria" aria-label="Матрица — космическая мини-игра">
     <canvas id="mxRain" class="mx-canvas mx-canvas--rain"></canvas>
     <canvas id="mxWebgl" class="mx-canvas mx-canvas--webgl"></canvas>
     <div class="mx-scanlines" aria-hidden="true"></div>
@@ -548,50 +548,48 @@
 
     <header class="mx-hud">
       <div class="mx-stats">
-        <div class="mx-stat"><small>СЧЁТ</small><strong id="mxScore">0</strong></div>
-        <div class="mx-stat"><small>КРЕДИТЫ</small><strong id="mxCredits" class="mx-credits-val">0 ₡</strong></div>
-        <div class="mx-stat"><small>КОМБО</small><strong id="mxCombo">x1</strong></div>
-        <div class="mx-stat"><small>ВОЛНА</small><strong id="mxWave">1</strong></div>
-        <div class="mx-stat"><small>ЩИТ</small><span class="mx-shields" id="mxShields"><i></i><i></i><i></i></span></div>
-        <div class="mx-stat"><small>EMP [ПКМ/E]</small><span class="mx-meter"><b id="mxEmpBar"></b></span></div>
-        <div class="mx-stat"><small>ФОКУС [SHIFT]</small><span class="mx-meter mx-meter--cyan"><b id="mxFocusBar"></b></span></div>
-        <div class="mx-stat mx-stat--best"><small>РЕКОРД</small><strong id="mxBest">0</strong></div>
+        <div class="mx-stat"><small data-i18n="game.hud.score">СЧЁТ</small><strong id="mxScore">0</strong></div>
+        <div class="mx-stat"><small data-i18n="game.hud.credits">КРЕДИТЫ</small><strong id="mxCredits" class="mx-credits-val">0 ₡</strong></div>
+        <div class="mx-stat"><small data-i18n="game.hud.combo">КОМБО</small><strong id="mxCombo">x1</strong></div>
+        <div class="mx-stat"><small data-i18n="game.hud.wave">ВОЛНА</small><strong id="mxWave">1</strong></div>
+        <div class="mx-stat"><small data-i18n="game.hud.shield">ЩИТ</small><span class="mx-shields" id="mxShields"><i></i><i></i><i></i></span></div>
+        <div class="mx-stat"><small data-i18n="game.hud.emp">EMP [ПКМ/E]</small><span class="mx-meter"><b id="mxEmpBar"></b></span></div>
+        <div class="mx-stat"><small data-i18n="game.hud.focus">ФОКУС [SHIFT]</small><span class="mx-meter mx-meter--cyan"><b id="mxFocusBar"></b></span></div>
+        <div class="mx-stat mx-stat--best"><small data-i18n="game.hud.best">РЕКОРД</small><strong id="mxBest">0</strong></div>
       </div>
       <div class="mx-controls">
-        <button type="button" class="mx-btn mx-btn--gold" id="mxShopBtn" title="Ангар и магазин (B)">Магазин [B]</button>
-        <button type="button" class="mx-btn" id="mxBoardBtn" title="Таблица рейтинга">Рейтинг</button>
-        <button type="button" class="mx-btn" id="mxCamBtn" title="Сменить камеру (V)">3-е лицо [V]</button>
-        <button type="button" class="mx-btn" id="mxMuteBtn" title="Звук (M)">Звук: вкл</button>
-        <button type="button" class="mx-btn mx-btn--exit" id="mxExitBtn" title="Выйти (Esc)">Выход [Esc]</button>
+        <button type="button" class="mx-btn mx-btn--gold" id="mxShopBtn" data-i18n="game.btn.shop" data-i18n-attr="title:game.btn.shopTitle" title="Ангар и магазин (B)">Магазин [B]</button>
+        <button type="button" class="mx-btn" id="mxBoardBtn" data-i18n="game.btn.board" data-i18n-attr="title:game.btn.boardTitle" title="Таблица рейтинга">Рейтинг</button>
+        <button type="button" class="mx-btn" id="mxCamBtn" data-i18n="game.btn.cam3" data-i18n-attr="title:game.btn.camTitle" title="Сменить камеру (V)">3-е лицо [V]</button>
+        <button type="button" class="mx-btn" id="mxMuteBtn" data-i18n="game.btn.soundOn" data-i18n-attr="title:game.btn.soundTitle" title="Звук (M)">Звук: вкл</button>
+        <button type="button" class="mx-btn mx-btn--exit" id="mxExitBtn" data-i18n="game.btn.exit" data-i18n-attr="title:game.btn.exitTitle" title="Выйти (Esc)">Выход [Esc]</button>
       </div>
     </header>
 
     <div class="mx-bossbar" id="mxBossBar" hidden>
-      <small id="mxBossName">СТРАЖ МАТРИЦЫ</small>
+      <small id="mxBossName" data-i18n="game.bosses.0">СТРАЖ МАТРИЦЫ</small>
       <div class="mx-bossbar__track"><b id="mxBossFill"></b></div>
     </div>
 
     <div class="mx-toast" id="mxToast" aria-live="polite"></div>
 
-    <div class="mx-hint mx-hint--desk" id="mxHint">
-      Мышь — полёт и прицел · ЛКМ / Пробел — огонь · Shift — замедление · ПКМ / E — EMP · B — магазин · Esc — пауза (2× Esc — выход)
-    </div>
+    <div class="mx-hint mx-hint--desk" id="mxHint" data-i18n="game.hint">Мышь: полёт и прицел · ЛКМ / Пробел: огонь · Shift: замедление · ПКМ / E: EMP · B: магазин · Esc: пауза (2× Esc: выход)</div>
 
     <!-- Mobile Touch Action Buttons for Matrix 3D (Focus Slow-Mo & EMP) -->
-    <div class="touch-pad touch-pad--matrix" id="mxTouchPad" aria-label="Сенсорные действия">
-      <button type="button" class="touch-btn touch-btn--pill touch-btn--cyan" id="mxTouchFocus">ФОКУС</button>
+    <div class="touch-pad touch-pad--matrix" id="mxTouchPad" data-i18n-attr="aria-label:game.touchAria" aria-label="Сенсорные действия">
+      <button type="button" class="touch-btn touch-btn--pill touch-btn--cyan" id="mxTouchFocus" data-i18n="game.touchFocus">ФОКУС</button>
       <button type="button" class="touch-btn touch-btn--pill touch-btn--green" id="mxTouchEmp">EMP</button>
     </div>
 
     <!-- Pause Modal (1st Esc pauses, 2nd Esc exits) -->
     <div class="mx-modal" id="mxPauseModal" hidden>
       <div class="mx-gameover__box">
-        <p class="mx-gameover__tag">&gt; ПАУЗА</p>
-        <h2>Полёт на паузе</h2>
-        <p class="mx-savestatus">Нажмите Esc ещё раз, чтобы выйти на сайт</p>
+        <p class="mx-gameover__tag" data-i18n="game.pause.tag">&gt; ПАУЗА</p>
+        <h2 data-i18n="game.pause.h">Полёт на паузе</h2>
+        <p class="mx-savestatus" data-i18n="game.pause.note">Нажмите Esc ещё раз, чтобы выйти на сайт</p>
         <div class="mx-gameover__actions">
-          <button type="button" class="mx-btn mx-btn--primary" id="mxResumeBtn">Продолжить</button>
-          <button type="button" class="mx-btn mx-btn--exit" id="mxPauseExitBtn">Выйти на сайт [Esc]</button>
+          <button type="button" class="mx-btn mx-btn--primary" id="mxResumeBtn" data-i18n="game.pause.resume">Продолжить</button>
+          <button type="button" class="mx-btn mx-btn--exit" id="mxPauseExitBtn" data-i18n="game.pause.exitSite">Выйти на сайт [Esc]</button>
         </div>
       </div>
     </div>
@@ -601,20 +599,20 @@
       <div class="mx-gameover__box mx-gameover__box--shop">
         <div class="mx-shop__head">
           <div>
-            <p class="mx-gameover__tag">&gt; АНГАР МАТРИЦЫ</p>
-            <h2>Магазин улучшений</h2>
+            <p class="mx-gameover__tag" data-i18n="game.shop.tag">&gt; АНГАР МАТРИЦЫ</p>
+            <h2 data-i18n="game.shop.h">Магазин улучшений</h2>
           </div>
-          <div class="mx-shop__bal">Баланс: <strong id="mxShopCredits">0 ₡</strong></div>
+          <div class="mx-shop__bal"><span data-i18n="game.shop.balance">Баланс:</span> <strong id="mxShopCredits">0 ₡</strong></div>
         </div>
         <div class="mx-shop__tabs" id="mxShopTabs">
-          <button type="button" class="mx-btn is-active" data-tab="ships">Космолёты</button>
-          <button type="button" class="mx-btn" data-tab="weapons">Орудия</button>
-          <button type="button" class="mx-btn" data-tab="drones">Дроны и турели</button>
-          <button type="button" class="mx-btn" data-tab="skins">Скины и эффекты</button>
+          <button type="button" class="mx-btn is-active" data-tab="ships" data-i18n="game.shop.tabShips">Космолёты</button>
+          <button type="button" class="mx-btn" data-tab="weapons" data-i18n="game.shop.tabWeapons">Орудия</button>
+          <button type="button" class="mx-btn" data-tab="drones" data-i18n="game.shop.tabDrones">Дроны и турели</button>
+          <button type="button" class="mx-btn" data-tab="skins" data-i18n="game.shop.tabSkins">Скины и эффекты</button>
         </div>
         <div class="mx-shop__grid" id="mxShopGrid"></div>
         <div class="mx-gameover__actions">
-          <button type="button" class="mx-btn mx-btn--primary" id="mxShopCloseBtn">В бой</button>
+          <button type="button" class="mx-btn mx-btn--primary" id="mxShopCloseBtn" data-i18n="game.shop.fight">В бой</button>
         </div>
       </div>
     </div>
@@ -622,33 +620,33 @@
     <!-- Leaderboard Modal (accessible from HUD) -->
     <div class="mx-modal" id="mxBoardModal" hidden>
       <div class="mx-gameover__box mx-gameover__box--wide">
-        <p class="mx-gameover__tag">&gt; РЕЙТИНГ ПИЛОТОВ</p>
-        <h2>Таблица счётов</h2>
-        <div class="mx-board" id="mxHudBoardList">Загрузка...</div>
+        <p class="mx-gameover__tag" data-i18n="game.board.tag">&gt; РЕЙТИНГ ПИЛОТОВ</p>
+        <h2 data-i18n="game.board.h">Таблица счётов</h2>
+        <div class="mx-board" id="mxHudBoardList"></div>
         <div class="mx-gameover__actions">
-          <button type="button" class="mx-btn mx-btn--primary" id="mxBoardCloseBtn">Продолжить полёт</button>
+          <button type="button" class="mx-btn mx-btn--primary" id="mxBoardCloseBtn" data-i18n="game.board.close">Продолжить полёт</button>
         </div>
       </div>
     </div>
 
     <div class="mx-gameover" id="mxGameOver" hidden>
       <div class="mx-gameover__box mx-gameover__box--wide">
-        <p class="mx-gameover__tag">&gt; СИГНАЛ ПОТЕРЯН</p>
-        <h2>Миссия завершена</h2>
+        <p class="mx-gameover__tag" data-i18n="game.over.tag">&gt; СИГНАЛ ПОТЕРЯН</p>
+        <h2 data-i18n="game.over.h">Миссия завершена</h2>
         <div class="mx-gameover__grid">
-          <div><small>Счёт</small><strong id="mxFinalScore">0</strong></div>
-          <div><small>Рекорд</small><strong id="mxFinalBest">0</strong></div>
-          <div><small>Сбито целей</small><strong id="mxFinalKills">0</strong></div>
+          <div><small data-i18n="game.over.score">Счёт</small><strong id="mxFinalScore">0</strong></div>
+          <div><small data-i18n="game.over.best">Рекорд</small><strong id="mxFinalBest">0</strong></div>
+          <div><small data-i18n="game.over.kills">Сбито целей</small><strong id="mxFinalKills">0</strong></div>
         </div>
         <form class="mx-saveform" id="mxSaveForm">
-          <input type="text" id="mxNickInput" maxlength="24" placeholder="Ваш позывной / никнейм" autocomplete="nickname" required>
-          <button type="submit" class="mx-btn mx-btn--primary" id="mxSaveBtn">В рейтинг</button>
+          <input type="text" id="mxNickInput" maxlength="24" data-i18n-attr="placeholder:game.over.nickPh" placeholder="Ваш позывной или никнейм" autocomplete="nickname" required>
+          <button type="submit" class="mx-btn mx-btn--primary" id="mxSaveBtn" data-i18n="game.over.save">В рейтинг</button>
         </form>
         <p class="mx-savestatus" id="mxSaveStatus" role="status"></p>
         <div class="mx-board" id="mxOverBoardList"></div>
         <div class="mx-gameover__actions">
-          <button type="button" class="mx-btn mx-btn--primary" id="mxRestartBtn">Запуск снова</button>
-          <button type="button" class="mx-btn" id="mxBackBtn">Вернуться на сайт</button>
+          <button type="button" class="mx-btn mx-btn--primary" id="mxRestartBtn" data-i18n="game.over.restart">Запуск снова</button>
+          <button type="button" class="mx-btn" id="mxBackBtn" data-i18n="game.over.back">Вернуться на сайт</button>
         </div>
       </div>
     </div>
