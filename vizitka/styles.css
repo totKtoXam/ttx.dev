@@ -1,0 +1,249 @@
+@layer reset, base, theme, stage, ui;
+
+@layer theme {
+  :root {
+    color-scheme: light dark;
+
+    --in-oklab: ;
+
+    --bg-top: light-dark(#EEF1F8, #0B0E17);
+    --bg-bottom: light-dark(#E0E6F2, #05070C);
+    --ink: light-dark(#2B3FB8, #7E92FF);
+    --gold: #D4BA6A;
+  }
+
+  @supports (background: linear-gradient(in oklab, white, black)) {
+    :root {
+      --in-oklab: in oklab;
+    }
+  }
+}
+
+@layer reset {
+  :where(html, body, main, canvas, div) {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+@layer base {
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: linear-gradient(to bottom var(--in-oklab), var(--bg-top), var(--bg-bottom));
+  }
+}
+
+@layer stage {
+  .ambient-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .ambient-backdrop {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(64% 58% at 18% 14%, color-mix(in oklab, var(--ink) 16%, transparent), transparent 68%),
+      radial-gradient(56% 52% at 84% 86%, color-mix(in oklab, var(--gold) 15%, transparent), transparent 68%);
+  }
+
+  .trail-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .stage {
+    position: relative;
+    z-index: 2;
+    width: 100vw;
+    height: 100dvh;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    outline: none;
+
+    &.is-dragging {
+      cursor: grabbing;
+    }
+
+    &.is-hotspot:not(.is-dragging) {
+      cursor: pointer;
+    }
+  }
+
+  .webgl-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .toast {
+    position: fixed;
+    inset-block-end: 28px;
+    inset-inline-start: 50%;
+    translate: -50% 14px;
+    z-index: 10;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: light-dark(#141619, #F2F4FA);
+    background: light-dark(rgba(255, 255, 255, 0.88), rgba(18, 22, 34, 0.82));
+    border: 1px solid light-dark(rgba(30, 33, 38, 0.12), rgba(140, 165, 255, 0.28));
+    backdrop-filter: blur(14px);
+    box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, translate 0.22s ease;
+
+    &.is-visible {
+      opacity: 1;
+      translate: -50% 0;
+    }
+  }
+}
+
+@layer ui {
+  .dock {
+    position: fixed;
+    inset-inline: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 18px 20px;
+    pointer-events: none;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+    & > * {
+      pointer-events: auto;
+    }
+  }
+
+  .dock--top {
+    inset-block-start: 0;
+    justify-content: space-between;
+  }
+
+  .dock--bottom {
+    inset-block-end: 0;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding-block-end: max(18px, env(safe-area-inset-bottom));
+  }
+
+  .hint {
+    margin: 0;
+    font-size: 13px;
+    color: light-dark(rgba(20, 22, 25, 0.55), rgba(228, 232, 245, 0.55));
+    pointer-events: none;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+    color: light-dark(#141619, #E8EBF5);
+    background: light-dark(rgba(255, 255, 255, 0.72), rgba(18, 22, 34, 0.66));
+    border: 1px solid light-dark(rgba(30, 33, 38, 0.12), rgba(140, 165, 255, 0.22));
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: background 0.18s ease, border-color 0.18s ease, translate 0.18s ease;
+
+    &:hover {
+      border-color: color-mix(in oklab, var(--ink) 60%, transparent);
+      translate: 0 -1px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 3px;
+    }
+
+    & svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  .chip--primary {
+    color: light-dark(#FFFFFF, #0B0E17);
+    background: var(--ink);
+    border-color: transparent;
+
+    &:hover {
+      background: color-mix(in oklab, var(--ink) 85%, white);
+      border-color: transparent;
+    }
+  }
+
+  .chip--brand {
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .toast {
+    inset-block-end: 84px;
+  }
+
+  .fallback {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    display: grid;
+    place-content: center;
+    gap: 20px;
+    padding: 80px 20px;
+    overflow: auto;
+
+    & img {
+      width: min(560px, 90vw);
+      height: auto;
+      border-radius: 8px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .hint {
+      display: none;
+    }
+
+    .chip {
+      padding: 9px 13px;
+      font-size: 13px;
+    }
+
+    .toast {
+      inset-block-end: 128px;
+    }
+  }
+}
