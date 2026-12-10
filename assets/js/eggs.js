@@ -4,9 +4,9 @@
  *
  *   console   приветствие в DevTools, ttx.help()
  *   terminal  набрать «sudo» (или ~), на телефоне 3 касания по «©» в подвале
- *   konami    ↑↑↓↓←→←→BA (на телефоне свайпы ↑↑↓↓←→←→ и два касания): метель и гирлянда
- *   rocket    7 кликов по логотипу
- *   midnight  00:00 по времени посетителя, 31.12 обратный отсчёт и салют
+ *   konami    клик по ёлке у Санты (или ↑↑↓↓←→←→BA, команда snow): метель и гирлянда
+ *   rocket    3 быстрых клика по логотипу
+ *   midnight  00:00 по времени посетителя, 31.12 обратный отсчёт и салют; над Сантой таймер до Нового года
  *   debug     набрать «debug»: так сайт видит разработчик
  *   drifts    набрать «snow», «снег» или «қар»: снег копится сугробом
  *   collector счётчик найденных пасхалок
@@ -26,7 +26,7 @@
       },
       hints: {
         console: 'Загляните туда, где сидят разработчики (F12)', terminal: 'Права администратора просят одним словом',
-        konami: 'Код из старых приставок', rocket: 'Логотипу нравится, когда его много раз трогают',
+        konami: 'Ёлка рядом с Сантой любит внимание', rocket: 'Логотип умеет летать, если его поторопить',
         midnight: 'Зайдите на сайт ровно в полночь', debug: 'Что пишет разработчик, когда всё сломалось?',
         drifts: 'Попросите у сайта снега. Словами', collector: 'Найдите все остальные',
       },
@@ -36,13 +36,16 @@
       allTitle: 'С Новым годом!',
       close: 'Закрыть',
       rocket: 'Поехали! Логотип улетел за подарками',
-      blizzard: 'Метель! ↑↑↓↓←→←→BA принят',
+      blizzard: 'Метель! Ёлка зажгла гирлянду',
       drifts: 'Снег пошёл всерьёз. Esc, чтобы растаял',
       debugBar: 'DEBUG · так сайт видит разработчик · Esc, чтобы выйти',
       commit: 'git commit -m "новый день"',
       newDay: 'Полночь. Новый день, новые задачи',
-      countdown: 'До 2027 года',
-      happy: 'С Новым 2027 годом!',
+      countdown: 'До {y} года',
+      timerTitle: 'До Нового года',
+      units: ['д', 'ч', 'мин', 'с'],
+      timerHappy: 'С Новым {y} годом!',
+      happy: 'С Новым {y} годом!',
       termTitle: 'ttx@ttxdev.kz: ~',
       termHello: 'Терминал ttx.dev. Введите help, чтобы увидеть команды.',
       termPh: 'команда…',
@@ -87,7 +90,7 @@
       },
       hints: {
         console: 'Әзірлеушілер отыратын жерге қараңыз (F12)', terminal: 'Әкімші құқығын бір сөзбен сұрайды',
-        konami: 'Ескі приставкалардың коды', rocket: 'Логотипті бірнеше рет басқанды ұнатады',
+        konami: 'Аяздың жанындағы шырша назарды ұнатады', rocket: 'Логотипті асықтырсаңыз, ол ұша алады',
         midnight: 'Сайтқа дәл түн ортасында кіріңіз', debug: 'Бәрі бұзылғанда әзірлеуші не жазады?',
         drifts: 'Сайттан қар сұраңыз. Сөзбен', collector: 'Қалғанының бәрін табыңыз',
       },
@@ -97,13 +100,16 @@
       allTitle: 'Жаңа жылыңызбен!',
       close: 'Жабу',
       rocket: 'Кеттік! Логотип сыйлық алуға ұшты',
-      blizzard: 'Боран! ↑↑↓↓←→←→BA қабылданды',
+      blizzard: 'Боран! Шырша гирляндасын жақты',
       drifts: 'Қар қалың жауды. Еріту үшін Esc',
       debugBar: 'DEBUG · сайтты әзірлеуші осылай көреді · шығу үшін Esc',
       commit: 'git commit -m "жаңа күн"',
       newDay: 'Түн ортасы. Жаңа күн, жаңа міндеттер',
-      countdown: '2027 жылға дейін',
-      happy: '2027 Жаңа жылыңызбен!',
+      countdown: '{y} жылға дейін',
+      timerTitle: 'Жаңа жылға дейін',
+      units: ['к', 'сағ', 'мин', 'с'],
+      timerHappy: '{y} Жаңа жылыңызбен!',
+      happy: '{y} Жаңа жылыңызбен!',
       termTitle: 'ttx@ttxdev.kz: ~',
       termHello: 'ttx.dev терминалы. Командаларды көру үшін help жазыңыз.',
       termPh: 'команда…',
@@ -148,7 +154,7 @@
       },
       hints: {
         console: 'Look where developers live (F12)', terminal: 'Admin rights are asked for in one word',
-        konami: 'A code from old game consoles', rocket: 'The logo likes being clicked. A lot',
+        konami: 'The tree next to Santa likes attention', rocket: 'The logo can fly if you rush it',
         midnight: 'Visit exactly at midnight', debug: 'What does a developer type when everything breaks?',
         drifts: 'Ask the site for snow. In words', collector: 'Find all the others',
       },
@@ -158,13 +164,16 @@
       allTitle: 'Happy New Year!',
       close: 'Close',
       rocket: 'Liftoff! The logo went to fetch presents',
-      blizzard: 'Blizzard! ↑↑↓↓←→←→BA accepted',
+      blizzard: 'Blizzard! The tree lit up the garland',
       drifts: 'It’s snowing for real. Esc to melt',
       debugBar: 'DEBUG · how a developer sees the site · Esc to exit',
       commit: 'git commit -m "new day"',
       newDay: 'Midnight. New day, new tasks',
-      countdown: 'Until 2027',
-      happy: 'Happy New Year 2027!',
+      countdown: 'Until {y}',
+      timerTitle: 'Until New Year',
+      units: ['d', 'h', 'm', 's'],
+      timerHappy: 'Happy New Year {y}!',
+      happy: 'Happy New Year {y}!',
       termTitle: 'ttx@ttxdev.kz: ~',
       termHello: 'ttx.dev terminal. Type help to see the commands.',
       termPh: 'command…',
@@ -278,7 +287,7 @@
       '</p><div class="egg-modal__row"><a class="egg-btn egg-btn--primary" href="https://t.me/' + encodeURIComponent(TG) + '" target="_blank" rel="noopener">Telegram</a><button type="button" class="egg-btn">' + esc(T.close) + '</button></div></div>');
     m.setAttribute('role', 'dialog');
     document.body.appendChild(m);
-    fireworks(6000);
+    fireworks(7000, true);
     m.addEventListener('click', function (e) { if (e.target === m || e.target.tagName === 'BUTTON') m.remove(); });
   }
 
@@ -307,7 +316,7 @@
     eggs: function () { return found.slice(); },
     // для проверки: ttx.midnight() и ttx.newYear()
     midnight: function () { midnightToast(); return '🕛'; },
-    newYear: function () { startCountdown(Date.now() + 10000); return '🎆'; },
+    newYear: function () { startCountdown(Date.now() + 10000, nextYear()); return '🎆'; },
   };
 
   /* ---------- ввод с клавиатуры: секретные слова и Konami ---------- */
@@ -365,15 +374,19 @@
     })(start);
   }
 
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.santa-tree') && !document.body.classList.contains('egg-blizzard')) blizzard();
+  });
+
   /* ---------- 4. ракета из логотипа ---------- */
   var clicks = [];
   document.addEventListener('click', function (e) {
     var logo = e.target.closest && e.target.closest('.topbar .logo');
     if (!logo) return;
     var now = Date.now();
-    clicks = clicks.filter(function (t) { return now - t < 3000; });
+    clicks = clicks.filter(function (t) { return now - t < 1500; });
     clicks.push(now);
-    if (clicks.length >= 7 && !logo.classList.contains('egg-rocket')) {
+    if (clicks.length >= 3 && !logo.classList.contains('egg-rocket')) {
       clicks = [];
       mark('rocket');
       toast(T.rocket, T.found);
@@ -574,24 +587,37 @@
     melt = 90;
   }
 
-  /* ---------- 5. полночь и Новый год ---------- */
+  /* ---------- 5. полночь и Новый год (всё по часам посетителя, не сервера) ---------- */
   function midnightToast() {
     mark('midnight');
     toast(T.commit, T.newDay);
   }
+  function nextYear() { var n = new Date(); return n.getFullYear() + 1; }
   var cd;
-  function startCountdown(target) {
+  function startCountdown(target, year) {
     if (cd) return;
+    year = year || new Date(target).getFullYear();
     mark('midnight');
-    cd = el('div', 'egg-countdown', '<small>' + esc(T.countdown) + '</small><strong>60</strong>');
+    cd = el('div', 'egg-countdown', '<small>' + esc(fmt(T.countdown, { y: year })) + '</small><strong>60</strong>');
     document.body.appendChild(cd);
     var num = cd.querySelector('strong');
+    var last = -1;
     (function step() {
       var left = Math.ceil((target - Date.now()) / 1000);
-      if (left > 0) { num.textContent = left; setTimeout(step, 250); return; }
-      cd.innerHTML = '<strong class="is-happy">' + esc(T.happy) + '</strong>';
-      fireworks(12000);
-      setTimeout(function () { cd.remove(); cd = null; }, 12000);
+      if (left > 0) {
+        if (left !== last) {
+          last = left;
+          num.textContent = left;
+          if (left <= 10) { num.classList.remove('is-tick'); void num.offsetWidth; num.classList.add('is-tick'); }
+        }
+        setTimeout(step, 100);
+        return;
+      }
+      cd.classList.add('is-happy');
+      cd.innerHTML = '<strong class="egg-rainbow">' + esc(fmt(T.happy, { y: year })) + '</strong>';
+      fireworks(20000, true);
+      setTimeout(function () { cd.classList.add('is-leaving'); }, 19000);
+      setTimeout(function () { cd.remove(); cd = null; }, 19600);
     })();
   }
   function scheduleMidnight() {
@@ -599,43 +625,139 @@
     var next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
     var nye = now.getMonth() === 11 && now.getDate() === 31;
     var wait = next - now;
-    if (nye && wait <= 60000) { startCountdown(+next); return; }
+    if (nye && wait <= 60000) { startCountdown(+next, next.getFullYear()); setTimeout(scheduleMidnight, wait + 61000); return; }
     if (nye) { setTimeout(scheduleMidnight, Math.max(1000, wait - 60000)); return; }
     if (now.getHours() === 0 && now.getMinutes() < 1) { midnightToast(); }
-    // setTimeout дольше ~24 дней не работает, но до полуночи всегда меньше суток
+    // до полуночи всегда меньше суток, setTimeout с этим справится
     setTimeout(function () { midnightToast(); setTimeout(scheduleMidnight, 61000); }, wait);
   }
   scheduleMidnight();
 
+  // Таймер над Сантой: с 1 декабря до Нового года, потом неделю поздравление.
+  // Время берётся из часов посетителя, поэтому полночь у каждого своя.
+  (function nyTimer() {
+    var box = document.getElementById('nyTimer');
+    if (!box) return;
+    var now = new Date();
+    var m = now.getMonth(), d = now.getDate();
+    if (!(m === 11 || (m === 0 && d <= 7))) return;
+    box.hidden = false;
+    box.innerHTML = '<span class="ny-timer__title"></span><span class="ny-timer__cells"></span>';
+    var title = box.firstChild, cells = box.lastChild;
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    var shown = '';
+    function tick() {
+      var n = new Date();
+      if (n.getMonth() === 0) {
+        title.textContent = '';
+        var html = '<b class="egg-rainbow">' + esc(fmt(T.timerHappy, { y: n.getFullYear() })) + '</b>';
+        if (shown !== html) { cells.innerHTML = html; shown = html; box.classList.add('is-happy'); }
+        setTimeout(tick, 60000);
+        return;
+      }
+      var target = new Date(n.getFullYear() + 1, 0, 1, 0, 0, 0);
+      var left = Math.max(0, Math.floor((target - n) / 1000));
+      var parts = [Math.floor(left / 86400), Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60];
+      title.textContent = T.timerTitle;
+      cells.innerHTML = parts.map(function (v, i) {
+        return '<span class="ny-timer__cell"><b>' + (i ? pad(v) : v) + '</b><i>' + esc(T.units[i]) + '</i></span>';
+      }).join('');
+      setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+    }
+    tick();
+    box.addEventListener('click', function () {
+      // клик по таймеру тоже засчитывает «Полночь»: показываем, как будет в 00:00
+      startCountdown(Date.now() + 10000, nextYear());
+    });
+  })();
+
   /* ---------- салют (холст живёт только пока идёт салют) ---------- */
-  function fireworks(ms) {
+  function fireworks(ms, grand) {
     if (reduced) return;
     var c = el('canvas', 'egg-fireworks');
     c.setAttribute('aria-hidden', 'true');
     document.body.appendChild(c);
-    var w = c.width = window.innerWidth, h = c.height = window.innerHeight;
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    var w = window.innerWidth, h = window.innerHeight;
+    c.width = w * dpr; c.height = h * dpr;
     var ctx = c.getContext('2d');
-    var parts = [], end = performance.now() + ms, nextBurst = 0;
-    var cols = ['#FF5C6E', '#FFD65C', '#60E88C', '#78AAFF', '#E4E5E8', '#B098FF'];
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var rockets = [], parts = [], end = performance.now() + ms, nextLaunch = 0;
+    var PAL = [
+      ['#FF3B5C', '#FF8FA3'], ['#FFD23F', '#FFF3B0'], ['#3DDC84', '#B6FFD2'], ['#4D9DFF', '#BBDDFF'],
+      ['#B26BFF', '#E3C8FF'], ['#FF7A1A', '#FFD0A8'], ['#22E5E5', '#C2FFFF'], ['#FF4FD8', '#FFC2F2'],
+    ];
+    var KINDS = ['peony', 'ring', 'willow', 'duo', 'crackle', 'heart'];
+    function launch() {
+      rockets.push({
+        x: w * (0.12 + Math.random() * 0.76), y: h + 10,
+        vx: (Math.random() - 0.5) * 1.6, vy: -Math.sqrt(2 * 0.15 * (h + 10 - h * (0.12 + Math.random() * 0.33))),
+        col: PAL[(Math.random() * PAL.length) | 0], kind: KINDS[(Math.random() * KINDS.length) | 0], trail: [],
+      });
+    }
+    function burst(r) {
+      var n = r.kind === 'crackle' ? 120 : r.kind === 'ring' ? 70 : 95;
+      var power = 3 + Math.random() * 2.6;
+      for (var i = 0; i < n; i++) {
+        var a = (i / n) * Math.PI * 2 + Math.random() * 0.08, s;
+        if (r.kind === 'ring') s = power;
+        else if (r.kind === 'heart') {
+          var t = a;
+          var hx = 16 * Math.pow(Math.sin(t), 3), hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+          parts.push({ x: r.x, y: r.y, px: r.x, py: r.y, vx: hx * 0.26, vy: hy * 0.26, life: 1, decay: 0.011, g: 0.02, col: r.col[i % 2], size: 2.2 });
+          continue;
+        } else s = power * (0.35 + Math.random() * 0.75);
+        var col = r.kind === 'duo' ? PAL[(i % 2) ? 1 : 4][0] : r.kind === 'willow' ? '#FFD27A' : r.col[i % 3 === 0 ? 1 : 0];
+        parts.push({
+          x: r.x, y: r.y, px: r.x, py: r.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+          life: 1, decay: r.kind === 'willow' ? 0.006 : 0.012 + Math.random() * 0.008,
+          g: r.kind === 'willow' ? 0.035 : 0.05, col: col, size: r.kind === 'willow' ? 1.6 : 2.4,
+          crackle: r.kind === 'crackle',
+        });
+      }
+      // вспышка в центре
+      parts.push({ x: r.x, y: r.y, px: r.x, py: r.y, vx: 0, vy: 0, life: 1, decay: 0.08, g: 0, col: '#FFFFFF', size: 26, flash: true });
+    }
+    var prev = performance.now();
     (function frame(now) {
-      if (now < end && now > nextBurst) {
-        nextBurst = now + 280 + Math.random() * 380;
-        var x = w * (0.15 + Math.random() * 0.7), y = h * (0.15 + Math.random() * 0.35), col = cols[(Math.random() * cols.length) | 0];
-        for (var i = 0; i < 70; i++) {
-          var a = Math.random() * Math.PI * 2, s = 1.5 + Math.random() * 4.5;
-          parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, col: col });
-        }
+      // шаг по реальному времени: на медленном устройстве салют идёт с той же скоростью
+      var k = Math.min(3, Math.max(0.25, (now - prev) / 16.7));
+      prev = now;
+      if (now < end && now > nextLaunch) {
+        nextLaunch = now + (grand ? 160 + Math.random() * 260 : 320 + Math.random() * 420);
+        launch();
+        if (grand && Math.random() < 0.35) launch();
       }
       ctx.clearRect(0, 0, w, h);
-      parts = parts.filter(function (p) {
-        p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.vx *= 0.985; p.life -= 0.012;
-        if (p.life <= 0) return false;
-        ctx.globalAlpha = p.life;
-        ctx.fillStyle = p.col;
-        ctx.fillRect(p.x, p.y, 2.5, 2.5);
+      ctx.globalCompositeOperation = 'lighter';
+      rockets = rockets.filter(function (r) {
+        r.trail.push([r.x, r.y]); if (r.trail.length > 10) r.trail.shift();
+        r.x += r.vx * k; r.y += r.vy * k; r.vy += 0.15 * k;
+        ctx.strokeStyle = r.col[1]; ctx.lineWidth = 2; ctx.globalAlpha = 0.8;
+        ctx.beginPath(); ctx.moveTo(r.trail[0][0], r.trail[0][1]); ctx.lineTo(r.x, r.y); ctx.stroke();
+        if (r.vy >= -0.6) { burst(r); return false; }
         return true;
       });
-      if (now < end || parts.length) requestAnimationFrame(frame);
+      parts = parts.filter(function (p) {
+        p.px = p.x; p.py = p.y;
+        var drag = Math.pow(0.986, k);
+        p.x += p.vx * k; p.y += p.vy * k; p.vy += p.g * k; p.vx *= drag; p.vy *= drag; p.life -= p.decay * k;
+        if (p.life <= 0) return false;
+        if (p.flash) {
+          var gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size * (2 - p.life));
+          gr.addColorStop(0, 'rgba(255,255,255,' + (p.life * 0.7).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.globalAlpha = 1; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (2 - p.life), 0, Math.PI * 2); ctx.fill();
+          return true;
+        }
+        var alpha = p.crackle && p.life < 0.5 ? (Math.random() < 0.5 ? 1 : 0.1) : p.life;
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = p.col; ctx.lineWidth = p.size;
+        ctx.beginPath(); ctx.moveTo(p.px - p.vx * 2, p.py - p.vy * 2); ctx.lineTo(p.x, p.y); ctx.stroke();
+        return true;
+      });
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      if (now < end || parts.length || rockets.length) requestAnimationFrame(frame);
       else c.remove();
     })(performance.now());
   }

@@ -2196,13 +2196,52 @@ body.egg-debug *:hover { outline: 2px solid #FFD65C !important; background-color
 .egg-drift { position: fixed; left: 0; bottom: 0; z-index: 44; width: 100vw; height: 140px; pointer-events: none; filter: drop-shadow(0 -2px 6px rgba(200, 220, 255, .35)); }
 .egg-fireworks { position: fixed; inset: 0; z-index: 126; pointer-events: none; }
 .egg-countdown {
-  position: fixed; left: 50%; top: 50%; z-index: 127; transform: translate(-50%, -50%); padding: 22px 34px; border-radius: 24px;
-  background: rgba(20, 22, 25, .9); border: 1px solid rgba(232, 201, 109, .5); color: #E4E5E8; text-align: center; pointer-events: none;
+  position: fixed; left: 50%; top: 50%; z-index: 127; transform: translate(-50%, -50%); padding: 22px 40px; border-radius: 28px;
+  background: radial-gradient(120% 140% at 50% 0%, rgba(77, 157, 255, .28), rgba(20, 22, 25, .92) 60%);
+  border: 1px solid transparent; color: #E4E5E8; text-align: center; pointer-events: none;
+  box-shadow: 0 0 0 1px rgba(255, 210, 63, .55), 0 0 60px -10px rgba(255, 79, 216, .55), 0 30px 60px -20px rgba(0, 0, 0, .7);
+  animation: egg-in .35s ease-out both;
 }
-.egg-countdown small { display: block; color: #E8C96D; letter-spacing: .1em; text-transform: uppercase; font-size: .75rem; }
-.egg-countdown strong { display: block; font-size: clamp(3rem, 12vw, 6rem); line-height: 1.05; font-variant-numeric: tabular-nums; }
-.egg-countdown strong.is-happy { font-size: clamp(1.6rem, 6vw, 2.8rem); color: #E8C96D; }
+.egg-countdown small { display: block; color: #FFD23F; letter-spacing: .1em; text-transform: uppercase; font-size: .8rem; font-weight: 700; }
+.egg-countdown strong { display: block; font-size: clamp(3.4rem, 14vw, 7rem); line-height: 1.05; font-variant-numeric: tabular-nums; text-shadow: 0 0 30px rgba(77, 157, 255, .8); }
+.egg-countdown strong.is-tick { animation: egg-tick .9s ease-out; }
+@keyframes egg-tick { 0% { transform: scale(1.5); color: #FFD23F; text-shadow: 0 0 40px #FF4FD8; } 100% { transform: scale(1); } }
+.egg-countdown.is-happy { background: rgba(20, 22, 25, .55); padding: 26px 34px; }
+.egg-countdown.is-happy strong { font-size: clamp(2rem, 7vw, 3.6rem); text-shadow: none; animation: egg-pop .7s cubic-bezier(.2, 1.6, .4, 1) both; }
+.egg-countdown.is-leaving { opacity: 0; transition: opacity .6s; }
+@keyframes egg-pop { from { transform: scale(.4); opacity: 0; } }
+.egg-rainbow {
+  background: linear-gradient(90deg, #FF3B5C, #FFD23F, #3DDC84, #22E5E5, #4D9DFF, #B26BFF, #FF4FD8, #FF3B5C) 0 0 / 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: egg-rainbow 3s linear infinite;
+}
+.egg-countdown.is-happy strong.egg-rainbow { animation: egg-pop .7s cubic-bezier(.2, 1.6, .4, 1) both, egg-rainbow 3s linear infinite; }
+@keyframes egg-rainbow { to { background-position: 200% 0; } }
+
+/* таймер до Нового года над Сантой */
+.hero__art--box { position: relative; }
+.hero__art--box > .hero__art-svg { display: block; width: 100%; height: auto; }
+.ny-timer {
+  display: grid; justify-items: center; gap: 6px; margin: 0 auto 6px; padding: 10px 12px 12px; width: max-content; max-width: 100%;
+  border-radius: 18px; background: rgba(16, 20, 31, .72); color: #E4E5E8; cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(255, 210, 63, .45), 0 0 34px -12px rgba(255, 79, 216, .6);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.ny-timer[hidden] { display: none; }
+.ny-timer__title { font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #FFD23F; }
+.ny-timer__cells { display: flex; gap: 6px; }
+.ny-timer__cell {
+  display: grid; justify-items: center; min-width: 46px; padding: 5px 4px 4px; border-radius: 10px;
+  background: linear-gradient(180deg, rgba(77, 157, 255, .22), rgba(178, 107, 255, .12)); border: 1px solid rgba(154, 170, 255, .28);
+}
+.ny-timer__cell:nth-child(2) { background: linear-gradient(180deg, rgba(61, 220, 132, .22), rgba(34, 229, 229, .1)); }
+.ny-timer__cell:nth-child(3) { background: linear-gradient(180deg, rgba(255, 210, 63, .22), rgba(255, 122, 26, .1)); }
+.ny-timer__cell:nth-child(4) { background: linear-gradient(180deg, rgba(255, 59, 92, .24), rgba(255, 79, 216, .12)); }
+.ny-timer__cell b { font-size: 1.25rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ny-timer__cell i { font-style: normal; font-size: .68rem; color: rgba(228, 229, 232, .65); }
+.ny-timer.is-happy .ny-timer__cells b { font-size: 1.15rem; }
+.santa-tree { cursor: pointer; pointer-events: auto; }
+.santa-tree:hover .santa-tree__star { filter: drop-shadow(0 0 10px #FFE066); }
 
 @media (prefers-reduced-motion: reduce) {
-  .logo.egg-rocket, .egg-counter svg, .egg-flame { animation: none; }
+  .logo.egg-rocket, .egg-counter svg, .egg-flame, .egg-rainbow, .egg-countdown strong { animation: none !important; }
 }
