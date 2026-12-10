@@ -131,6 +131,17 @@ import * as THREE from 'three';
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch {}
   }
 
+  /* ---------- Difficulty presets ---------- */
+  const DIFF_KEY = 'ttx_v3_matrix_diff';
+  const DIFFS = {
+    easy: { shields: 1, regen: 22, fighterAt: 32, capBase: -1, capMax: 2, pairWave: 99, fighterGap: 1.6, fTurn: 0.72, fFire: 1.9, fSpread: 0.06, boltSpeed: 70, spawn: 1.25, shower: 1.6, meteorGap: 1.7, assist: 1.5, invuln: 1.4 },
+    normal: { shields: 0, regen: 40, fighterAt: 18, capBase: 0, capMax: 4, pairWave: 4, fighterGap: 1.2, fTurn: 0.88, fFire: 1.3, fSpread: 0.03, boltSpeed: 80, spawn: 1.1, shower: 1.2, meteorGap: 1.25, assist: 1.2, invuln: 1.15 },
+    hard: { shields: 0, regen: 0, fighterAt: 10, capBase: 1, capMax: 6, pairWave: 3, fighterGap: 1, fTurn: 1, fFire: 1, fSpread: 0, boltSpeed: 90, spawn: 1, shower: 1, meteorGap: 1, assist: 1, invuln: 1 },
+  };
+  let diffId = (() => { try { return localStorage.getItem(DIFF_KEY) || 'easy'; } catch { return 'easy'; } })();
+  if (!DIFFS[diffId]) diffId = 'easy';
+  const D = () => DIFFS[diffId];
+
   function getShipSpec() {
     return SHOP_CATALOG.ships.find((s) => s.id === profile.ship) || SHOP_CATALOG.ships[0];
   }
@@ -406,8 +417,6 @@ import * as THREE from 'three';
     showerTimer: 0,
     planetTimer: 0,
     fightersSeen: false,
-    rearYaw: 0,
-    rearPitch: 0,
     rearCd: 0,
   };
 
@@ -498,7 +507,7 @@ import * as THREE from 'three';
 
     const spec = getShipSpec();
     const skin = getSkinSpec();
-    game.maxShields = spec.maxShields;
+    game.maxShields = spec.maxShields + D().shields;
     game.shields = Math.min(game.shields, game.maxShields);
 
     const g = new THREE.Group();
@@ -644,7 +653,7 @@ import * as THREE from 'three';
   const rearQ = new THREE.Quaternion();
   const rearDir = new THREE.Vector3();
   function updateRearAim() {
-    rearQ.copy(ship.quat).multiply(_q.setFromAxisAngle(AX_Y, Math.PI + game.rearYaw)).multiply(_q.setFromAxisAngle(AX_X, game.rearPitch));
+    rearQ.copy(ship.quat).multiply(_q.setFromAxisAngle(AX_Y, Math.PI));
     rearDir.set(0, 0, -1).applyQuaternion(rearQ);
   }
 
@@ -664,23 +673,6 @@ import * as THREE from 'three';
     if (!hasRearTurret() || game.over) return;
     game.rearCd -= rawDt;
     if (game.rearCd > 0) return;
-    if (input.lookBack) {
-      // Manual: fire where the rear view looks, with a soft lock
-      if (!(game.firing || game.spaceHeld)) return;
-      let best = null, bestA = 0.09;
-      for (const t of targets) {
-        _v1.copy(t.mesh.position).sub(ship.pos);
-        const d = _v1.length();
-        if (d > 130) continue;
-        const a = _v1.multiplyScalar(1 / d).angleTo(rearDir);
-        if (a < bestA) { bestA = a; best = t; }
-      }
-      const dir = best ? _v2.copy(best.mesh.position).addScaledVector(best.vel || ship.vel, best.mesh.position.distanceTo(ship.pos) / 110).sub(ship.pos).normalize().clone() : rearDir.clone();
-      fireRearTurret(dir);
-      game.rearCd = 0.16;
-      playSound('laser');
-      return;
-    }
     // Automatic: nearest threat behind
     let best = null, bestD = 120;
     for (const t of targets) {
@@ -966,7 +958,8 @@ import * as THREE from 'three';
     }
     game.shields -= 1;
     game.combo = 1;
-    game.invuln = 1.35;
+    game.invuln = 1.35 * D().invuln;
+    game.regenT = 0;
     game.shake = 1.0;
     playSound('hit');
     if (hud.flash) { hud.flash.classList.remove('is-on'); void hud.flash.offsetWidth; hud.flash.classList.add('is-on'); }
@@ -1237,7 +1230,7 @@ import * as THREE from 'three';
       const along = _v1.dot(ship.fwd);
       if (along < 3 || along > 130) continue;
       const off = _v1.addScaledVector(ship.fwd, -along).length();
-      if (off < c.radius + 1.05 + along * 0.028 && along < bestDist) { bestDist = along; bestTarget = c; }
+      if (off < c.radius + 1.05 + along * 0.028 * D().assist && along < bestDist) { bestDist = along; bestTarget = c; }
     }
     game.lockedTarget = bestTarget;
     if (crosshairEl) crosshairEl.classList.toggle('is-lock', Boolean(bestTarget));
@@ -1561,8 +1554,9 @@ import * as THREE from 'three';
     game.combo = 1;
     game.comboTimer = 0;
     game.wave = 1;
-    game.maxShields = spec.maxShields;
-    game.shields = spec.maxShields;
+    game.maxShields = spec.maxShields + D().shields;
+    game.shields = game.maxShields;
+    game.regenT = 0;
     game.bubbleHits = 0;
     game.emp = 40;
     game.focus = 100;
@@ -1600,8 +1594,6 @@ import * as THREE from 'three';
     game.showerTimer = 30;
     game.planetTimer = 12;
     game.fightersSeen = false;
-    game.rearYaw = 0;
-    game.rearPitch = 0;
     game.rearCd = 0;
     input.lookBack = false;
     shower.t = 0;
@@ -1940,7 +1932,7 @@ import * as THREE from 'three';
       : _v2.copy(t.breakDir);
     const dir = _v3.copy(t.vel).normalize();
     const ang = dir.angleTo(goal);
-    const turn = (t.state === 'attack' ? 1.5 : 2.2) + game.wave * 0.04;
+    const turn = ((t.state === 'attack' ? 1.5 : 2.2) + game.wave * 0.04) * D().fTurn;
     if (ang > 0.0001) dir.lerp(goal, Math.min(1, (turn * dt) / ang)).normalize();
     const spd = t.state === 'attack' ? Math.max(34, ship.speed * 0.92 + 8) : Math.max(40, ship.speed + 12);
     t.vel.copy(dir).multiplyScalar(spd);
@@ -1949,11 +1941,13 @@ import * as THREE from 'three';
     t.mesh.quaternion.slerp(_q, Math.min(1, dt * 8));
     t.fireTimer -= dt;
     if (t.state === 'attack' && !game.over && dist < 100 && dir.angleTo(toShip) < 0.22 && t.fireTimer <= 0) {
-      t.fireTimer = Math.max(0.55, 1.3 - game.wave * 0.05) + Math.random() * 0.5;
-      _v2.copy(ship.pos).addScaledVector(ship.vel, dist / 90).sub(t.mesh.position).normalize();
+      t.fireTimer = (Math.max(0.55, 1.3 - game.wave * 0.05) + Math.random() * 0.5) * D().fFire;
+      const sp = D().fSpread;
+      _v2.copy(ship.pos).addScaledVector(ship.vel, dist / 90).sub(t.mesh.position).normalize()
+        .add(_v3.set((Math.random() - 0.5) * sp * 2, (Math.random() - 0.5) * sp * 2, (Math.random() - 0.5) * sp * 2)).normalize();
       for (const side of [-0.7, 0.7]) {
         _v3.set(side, 0, -1).applyQuaternion(t.mesh.quaternion).add(t.mesh.position);
-        spawnBolt(_v3, _v2, 0xff7a3d, 90);
+        spawnBolt(_v3, _v2, 0xff7a3d, D().boltSpeed);
       }
     }
   }
@@ -1981,7 +1975,7 @@ import * as THREE from 'three';
     shower.t -= dt;
     shower.spawn -= dt;
     while (shower.spawn <= 0) {
-      shower.spawn += 0.075;
+      shower.spawn += 0.075 * D().meteorGap;
       const p = _v1.copy(ship.pos).addScaledVector(ship.fwd, 50 + Math.random() * 120)
         .addScaledVector(ship.right, (Math.random() - 0.5) * 70)
         .addScaledVector(ship.up, (Math.random() - 0.5) * 40)
@@ -2119,17 +2113,26 @@ import * as THREE from 'three';
   }
 
   function updateSpawners(dt) {
+    // Slow shield repair (easier modes)
+    if (D().regen && game.shields < game.maxShields) {
+      game.regenT = (game.regenT || 0) + dt;
+      if (game.regenT >= D().regen) {
+        game.regenT = 0;
+        game.shields += 1;
+        showToast(T('toast.regen'));
+      }
+    }
     // Fighters from the second half of wave 1, more of them every wave
     game.fighterTimer -= dt;
-    if (game.elapsed > 10 && game.fighterTimer <= 0) {
+    if (game.elapsed > D().fighterAt && game.fighterTimer <= 0) {
       const alive = targets.filter((t) => t.kind === 'fighter').length;
-      const cap = Math.min(6, 1 + game.wave);
+      const cap = Math.max(1, Math.min(D().capMax, D().capBase + game.wave));
       if (alive < cap) {
-        const n = game.wave >= 3 ? 2 : 1;
+        const n = game.wave >= D().pairWave ? 2 : 1;
         for (let k = 0; k < n; k++) spawnTarget('fighter');
         if (!game.fightersSeen) { game.fightersSeen = true; showToast(T('toast.fighters')); }
       }
-      game.fighterTimer = Math.max(4.5, 12 - game.wave * 0.9) * (0.8 + Math.random() * 0.4);
+      game.fighterTimer = Math.max(4.5, 12 - game.wave * 0.9) * (0.8 + Math.random() * 0.4) * D().fighterGap;
     }
     game.satTimer -= dt;
     if (game.satTimer <= 0) {
@@ -2139,7 +2142,7 @@ import * as THREE from 'three';
     game.showerTimer -= dt;
     if (game.showerTimer <= 0 && game.elapsed > 20) {
       startMeteorShower();
-      game.showerTimer = 38 + Math.random() * 20;
+      game.showerTimer = (38 + Math.random() * 20) * D().shower;
     }
     updateShower(dt);
   }
@@ -2193,7 +2196,7 @@ import * as THREE from 'three';
 
   /* Rear-view mirror: a second small render of what is behind the ship */
   function renderMirror() {
-    const show = hasRearTurret() && !input.lookBack && !game.over;
+    const show = !input.lookBack && !game.over;
     if (hud.mirror) hud.mirror.hidden = !show;
     if (hud.backLabel) hud.backLabel.hidden = !input.lookBack;
     if (!show || !hud.mirror) return;
@@ -2255,24 +2258,7 @@ import * as THREE from 'three';
 
     // 1) Aim direction: the mouse (or the touch stick) moves the aim, the camera follows it
     let yawIn = 0, pitchIn = 0;
-    if (input.lookBack) {
-      // Looking back: the mouse/stick moves the rear view, the ship holds its course
-      if (input.locked) {
-        game.rearYaw = clamp(game.rearYaw - input.mdx * MOUSE_SENS, -0.9, 0.9);
-        game.rearPitch = clamp(game.rearPitch - input.mdy * MOUSE_SENS, -0.6, 0.6);
-      } else if (input.stickId !== null) {
-        game.rearYaw = clamp(game.rearYaw - input.stickX * 1.4 * rawDt, -0.9, 0.9);
-        game.rearPitch = clamp(game.rearPitch - input.stickY * 1.1 * rawDt, -0.6, 0.6);
-      }
-      input.mdx = 0;
-      input.mdy = 0;
-    } else {
-      game.rearYaw *= Math.exp(-6 * rawDt);
-      game.rearPitch *= Math.exp(-6 * rawDt);
-    }
-    if (input.lookBack) {
-      // keep yawIn / pitchIn at zero
-    } else if (input.locked) {
+    if (input.locked) {
       yawIn = -input.mdx * MOUSE_SENS;
       pitchIn = -input.mdy * MOUSE_SENS;
     } else if (input.stickId !== null) {
@@ -2513,7 +2499,7 @@ import * as THREE from 'three';
 
       // Firing
       game.fireCooldown = Math.max(0, game.fireCooldown - rawDt);
-      if ((game.firing || game.spaceHeld) && !input.lookBack && game.fireCooldown <= 0) {
+      if ((game.firing || game.spaceHeld) && game.fireCooldown <= 0) {
         firePlayerWeapons();
         game.fireCooldown = (game.overdrive > 0 ? 0.11 : 0.155) * spec.fireMult;
       }
@@ -2527,7 +2513,7 @@ import * as THREE from 'three';
       game.spawnTimer -= dt;
       if (game.spawnTimer <= 0) {
         spawnTarget();
-        game.spawnTimer = Math.max(0.24, 0.86 - game.wave * 0.055) * (0.75 + Math.random() * 0.5);
+        game.spawnTimer = Math.max(0.24, 0.86 - game.wave * 0.055) * (0.75 + Math.random() * 0.5) * D().spawn;
       }
 
       game.capsuleTimer -= rawDt;
@@ -2906,6 +2892,42 @@ import * as THREE from 'three';
   });
 
   /* ---------- Modals & Lifecycle ---------- */
+  function showDiffPicker() {
+    if (!hud.diff) {
+      const m = document.createElement('div');
+      m.className = 'mx-modal mx-diff';
+      m.innerHTML = `<div class="mx-gameover__box">
+        <p class="mx-gameover__tag">${T('diff.tag')}</p>
+        <h2>${T('diff.h')}</h2>
+        <div class="mx-diff__list">${['easy', 'normal', 'hard'].map((id) => `
+          <button type="button" class="mx-diff__opt" data-diff="${id}"><strong>${T('diff.' + id)}</strong><span>${T('diff.' + id + 'Desc')}</span></button>`).join('')}
+        </div>
+      </div>`;
+      m.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-diff]');
+        if (!b) return;
+        chooseDiff(b.dataset.diff);
+      });
+      overlay.appendChild(m);
+      hud.diff = m;
+    }
+    hud.diff.querySelectorAll('[data-diff]').forEach((b) => b.classList.toggle('is-active', b.dataset.diff === diffId));
+    hud.diff.hidden = false;
+    paused = true;
+    releaseMouse();
+  }
+
+  function chooseDiff(id) {
+    if (!DIFFS[id]) return;
+    diffId = id;
+    try { localStorage.setItem(DIFF_KEY, id); } catch {}
+    hud.diff.hidden = true;
+    resetGame();
+    showToast(T('diff.' + id).toUpperCase());
+    lastFrame = performance.now();
+    grabMouse();
+  }
+
   function openMatrixGame() {
     initThree();
     overlay.hidden = false;
@@ -2919,6 +2941,7 @@ import * as THREE from 'three';
     running = true;
     lastFrame = performance.now();
     rafId = requestAnimationFrame(tick);
+    showDiffPicker();
     if (isCoarse) setTimeout(() => showToast(T('toast.touchHelp')), 1700);
   }
 
@@ -3039,6 +3062,12 @@ import * as THREE from 'three';
       if (e.code === 'Escape') closeMatrixGame();
       return;
     }
+    if (hud.diff && !hud.diff.hidden) {
+      const pick = { Digit1: 'easy', Digit2: 'normal', Digit3: 'hard', Enter: diffId, Space: diffId }[e.code];
+      if (pick) { e.preventDefault(); chooseDiff(pick); }
+      else if (e.code === 'Escape') { e.preventDefault(); closeMatrixGame(); }
+      return;
+    }
     if (e.code === 'Escape') {
       e.preventDefault();
       if (!shopModal.hidden) { closeShopModal(); return; }
@@ -3053,7 +3082,6 @@ import * as THREE from 'three';
     }
     if (FLIGHT_KEYS[e.code]) { e.preventDefault(); input[FLIGHT_KEYS[e.code]] = true; return; }
     if (e.code === 'KeyC') {
-      if (!input.lookBack && !hasRearTurret() && !game.turretHint) { game.turretHint = true; showToast(T('toast.needTurret')); }
       input.lookBack = true;
       return;
     }
