@@ -46,8 +46,9 @@
       units: ['д', 'ч', 'мин', 'с'],
       timerHappy: 'С Новым {y} годом!',
       happy: 'С Новым {y} годом!',
-      soon: 'С наступающим {y} годом!',
-      soonSub: 'Дождитесь полуночи на этой странице: в 00:00 по вашему времени здесь будет сюрприз 🎆',
+      soon: 'С наступающим!',
+      soonSub: 'Загляните сюда в полночь: будет сюрприз',
+      soonUnits: ['дней', 'часов', 'минут', 'секунд'],
       termTitle: 'ttx@ttxdev.kz: ~',
       termHello: 'Терминал ttx.dev. Введите help, чтобы увидеть команды.',
       termPh: 'команда…',
@@ -112,8 +113,9 @@
       units: ['күн', 'сағ', 'мин', 'с'],
       timerHappy: '{y} Жаңа жылыңызбен!',
       happy: '{y} Жаңа жылыңызбен!',
-      soon: 'Келе жатқан {y} жылыңызбен!',
-      soonSub: 'Түн ортасын осы бетте күтіңіз: сіздің уақытыңызбен 00:00-де мұнда тосынсый болады 🎆',
+      soon: 'Жаңа жыл жақында!',
+      soonSub: 'Түн ортасында осында қараңыз: тосынсый болады',
+      soonUnits: ['күн', 'сағат', 'минут', 'секунд'],
       termTitle: 'ttx@ttxdev.kz: ~',
       termHello: 'ttx.dev терминалы. Командаларды көру үшін help жазыңыз.',
       termPh: 'команда…',
@@ -178,8 +180,9 @@
       units: ['d', 'h', 'm', 's'],
       timerHappy: 'Happy New Year {y}!',
       happy: 'Happy New Year {y}!',
-      soon: 'Happy upcoming {y}!',
-      soonSub: 'Wait for midnight on this page: at 00:00 your time there will be a surprise here 🎆',
+      soon: 'Almost New Year!',
+      soonSub: 'Come back at midnight for a surprise',
+      soonUnits: ['days', 'hours', 'minutes', 'seconds'],
       termTitle: 'ttx@ttxdev.kz: ~',
       termHello: 'ttx.dev terminal. Type help to see the commands.',
       termPh: 'command…',
@@ -684,9 +687,15 @@
     mark('midnight');
     var y = nextYear();
     var target = new Date(y, 0, 1, 0, 0, 0);
-    soonBox = el('div', 'egg-countdown egg-soon', '<strong class="egg-gold"></strong><span class="egg-soon__time"></span><small class="egg-countdown__sub"></small>');
-    soonBox.querySelector('strong').textContent = fmt(T.soon, { y: y });
-    soonBox.querySelector('small').textContent = T.soonSub;
+    var orn = '<svg class="egg-soon__orn" viewBox="0 0 240 70" aria-hidden="true">' +
+      '<path d="M40 0v34M120 0v18M200 0v40" stroke="rgba(232,201,109,.5)" stroke-width="1"/>' +
+      '<rect x="36" y="32" width="8" height="5" rx="1" fill="#C9A24A"/><circle cx="40" cy="48" r="12" fill="#B3263A"/><circle cx="36" cy="44" r="3" fill="#fff" opacity=".35"/>' +
+      '<rect x="116" y="16" width="8" height="5" rx="1" fill="#C9A24A"/><circle cx="120" cy="31" r="10" fill="#E8C96D"/><circle cx="117" cy="27" r="2.5" fill="#fff" opacity=".45"/>' +
+      '<rect x="196" y="38" width="8" height="5" rx="1" fill="#C9A24A"/><circle cx="200" cy="53" r="11" fill="#1E7A4C"/><circle cx="196" cy="49" r="3" fill="#fff" opacity=".3"/></svg>';
+    soonBox = el('div', 'egg-soon', orn + '<div class="egg-soon__hello"></div><div class="egg-soon__year">' + y + '</div><div class="egg-soon__time"></div><p class="egg-soon__hint"></p>');
+    soonBox.setAttribute('role', 'dialog');
+    soonBox.querySelector('.egg-soon__hello').textContent = T.soon;
+    soonBox.querySelector('.egg-soon__hint').textContent = T.soonSub;
     document.body.appendChild(soonBox);
     var time = soonBox.querySelector('.egg-soon__time');
     var pad = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -696,7 +705,7 @@
       clearTimeout(timer);
       var b = soonBox; soonBox = null;
       b.classList.add('is-leaving');
-      setTimeout(function () { b.remove(); }, 600);
+      setTimeout(function () { b.remove(); }, 400);
       document.removeEventListener('click', onDoc, true);
       document.removeEventListener('keydown', onKey);
     }
@@ -705,8 +714,8 @@
     (function tick() {
       if (!soonBox) return;
       var left = Math.max(0, Math.floor((target - Date.now()) / 1000));
-      var d = Math.floor(left / 86400);
-      time.textContent = d + ' ' + T.units[0] + '  ' + pad(Math.floor(left / 3600) % 24) + ':' + pad(Math.floor(left / 60) % 60) + ':' + pad(left % 60);
+      var v = [Math.floor(left / 86400), Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60];
+      time.innerHTML = v.map(function (n, i) { return '<span><b>' + (i ? pad(n) : n) + '</b><i>' + esc(T.soonUnits[i]) + '</i></span>'; }).join('');
       timer = setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
     })();
     setTimeout(function () { document.addEventListener('click', onDoc, true); document.addEventListener('keydown', onKey); }, 0);

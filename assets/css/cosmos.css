@@ -2224,9 +2224,31 @@ body.egg-debug *:hover { outline: 2px solid #FFD65C !important; background-color
 }
 .egg-countdown.is-happy strong.egg-gold { animation: egg-pop .7s cubic-bezier(.2, 1.6, .4, 1) both, egg-shine 4s linear infinite; }
 .egg-countdown small.egg-countdown__sub { margin: 10px auto 0; max-width: 22em; letter-spacing: 0; text-transform: none; font-weight: 500; font-size: .9rem; color: rgba(255, 248, 231, .8); }
-.egg-soon { pointer-events: auto; cursor: pointer; }
-.egg-soon strong { font-size: clamp(1.8rem, 6vw, 3rem); text-shadow: none; animation: egg-pop .6s cubic-bezier(.2, 1.6, .4, 1) both, egg-shine 4s linear infinite; }
-.egg-soon__time { display: block; margin-top: 10px; font-size: clamp(1.6rem, 5vw, 2.4rem); font-weight: 600; font-variant-numeric: tabular-nums; white-space: pre; color: #FFF8E7; }
+.egg-soon {
+  position: fixed; left: 50%; top: 50%; z-index: 127; width: min(400px, calc(100vw - 32px)); padding: 0 28px 26px;
+  transform: translate(-50%, -50%); border-radius: 22px; text-align: center; color: #F4F6FB; cursor: pointer;
+  background: radial-gradient(90% 60% at 50% 0%, rgba(232, 201, 109, .14), transparent 70%), #0F1322;
+  border: 1px solid rgba(232, 201, 109, .32); box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .85);
+  animation: egg-soon-in .45s cubic-bezier(.2, 1.2, .4, 1) both;
+}
+.egg-soon.is-leaving { opacity: 0; transform: translate(-50%, -46%); transition: opacity .35s, transform .35s; }
+@keyframes egg-soon-in { from { opacity: 0; transform: translate(-50%, -44%) scale(.96); } }
+.egg-soon__orn { display: block; width: 72%; height: auto; margin: 0 auto -4px; overflow: visible; }
+.egg-soon__orn circle, .egg-soon__orn rect { transform-box: fill-box; }
+.egg-soon__orn { transform-origin: 50% 0; animation: egg-sway 4s ease-in-out infinite; }
+@keyframes egg-sway { 50% { transform: rotate(1.2deg); } 0%, 100% { transform: rotate(-1.2deg); } }
+.egg-soon__hello { font-family: Caveat, cursive; font-weight: 500; font-size: 2rem; line-height: 1; color: #E8C96D; }
+.egg-soon__year {
+  margin-top: 2px; font-size: clamp(3.6rem, 16vw, 5rem); font-weight: 700; line-height: 1; letter-spacing: -.02em;
+  background: linear-gradient(180deg, #FFF3CC 0%, #E8C96D 55%, #B8862B 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.egg-soon__time { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .08); }
+.egg-soon__time span { display: grid; gap: 2px; }
+.egg-soon__time span + span { border-left: 1px solid rgba(255, 255, 255, .08); }
+.egg-soon__time b { font-size: 1.6rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.egg-soon__time i { font-style: normal; font-size: .72rem; color: rgba(244, 246, 251, .5); }
+.egg-soon__hint { margin: 16px 0 0; font-size: .88rem; color: rgba(244, 246, 251, .65); }
+@media (prefers-reduced-motion: reduce) { .egg-soon, .egg-soon__orn { animation: none; } }
 .egg-countdown__deco { display: block; margin-top: 10px; font-size: 1.4rem; letter-spacing: .5em; }
 @keyframes egg-shine { to { background-position: -250% 0; } }
 
