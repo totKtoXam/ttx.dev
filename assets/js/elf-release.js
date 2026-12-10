@@ -1203,7 +1203,7 @@
     stepParticles(dt);
 
     if (speech) { speech.t += dt; if (speech.t > speech.dur) speech = null; }
-    if (mode === 'comic') { if (comic) comic.t += dt; return; }
+    if (mode === 'comic') { if (comic) { comic.t += dt; if (comic.kind === 'page') stepManga(dt); } return; }
     if (mode === 'card') { modeT -= dt; if (modeT <= 0) { mode = 'play'; say('lvl' + levelIdx, T.say.lvl[levelIdx], 3.2); } return; }
     if (mode === 'clear') { modeT -= dt; if (modeT <= 0) playComic(levelIdx === 0 ? 'l1' : 'l2', nextLevel); return; }
     if (mode === 'launch') { stepLaunch(dt); return; }
@@ -2032,7 +2032,7 @@
   function render() {
     if (!L || !S) return;
     ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
-    if (mode === 'comic' && comic) { drawComic(); return; }
+    if (mode === 'comic' && comic) { if (comic.kind === 'page') drawManga(); else drawComic(); return; }
     drawBackground();
     let sx = 0;
     let sy = 0;
@@ -2857,8 +2857,185 @@
     ],
   };
 
+  /* ---------- Страницы комикса из картинок (Nano Banana) ---------- */
+  // Картинки лежат в assets/comics/<img>.webp. Координаты панелей и пузырей заданы долями страницы/панели.
+  // Пока картинки не загружены, показываются комиксы, нарисованные кодом (PANELS выше).
+  const MANGA = {};
+  const mangaImg = {};
+
+  function preloadManga() {
+    Object.values(MANGA).forEach((pages) => pages.forEach((pg) => {
+      if (mangaImg[pg.img]) return;
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = (window.TTX_BASE || '') + 'assets/comics/' + pg.img + '.webp';
+      mangaImg[pg.img] = img;
+    }));
+  }
+
+  const imgReady = (name) => mangaImg[name] && mangaImg[name].complete && mangaImg[name].naturalWidth > 0;
+
+  function mangaSteps(pages) {
+    const steps = [];
+    pages.forEach((pg, pi) => {
+      pg.panels.forEach((_, ki) => steps.push({ page: pi, panel: ki }));
+      steps.push({ page: pi, panel: -1 });
+    });
+    return steps;
+  }
+
+  function stepRect(st) {
+    const pg = comic.pages[st.page];
+    const img = mangaImg[pg.img];
+    const iw = img.naturalWidth;
+    const ih = img.naturalHeight;
+    if (st.panel < 0) return { x: 0, y: 0, w: iw, h: ih, iw, ih };
+    const r = pg.panels[st.panel].r;
+    return { x: r[0] * iw, y: r[1] * ih, w: r[2] * iw, h: r[3] * ih, iw, ih };
+  }
+
+  function mangaTarget() {
+    const st = comic.steps[comic.si];
+    const r = stepRect(st);
+    const availW = viewW * 0.92;
+    const availH = viewH - 70;
+    let z = Math.min(availW / r.w, availH / r.h);
+    z *= 1 + 0.035 * Math.min(1, comic.t / 7);
+    return { x: r.x + r.w / 2 + Math.sin(comic.t * 0.35) * r.w * 0.008, y: r.y + r.h / 2, z };
+  }
+
+  function stepManga(dt) {
+    const tg = mangaTarget();
+    if (!comic.cam) comic.cam = { ...tg };
+    const k = 1 - Math.exp(-dt * 3.2);
+    comic.cam.x += (tg.x - comic.cam.x) * k;
+    comic.cam.y += (tg.y - comic.cam.y) * k;
+    comic.cam.z += (tg.z - comic.cam.z) * k;
+    const st = comic.steps[comic.si];
+    const pn = st.panel >= 0 ? comic.pages[st.page].panels[st.panel] : null;
+    const fx = (pn && pn.fx) || [];
+    if (fx.includes('fireworks') && Math.random() < dt * 3) {
+      const cols = [['#FFE066', '#FFF4B8'], ['#FF4D6D', '#FFB3C1'], ['#88E4FF', '#E2F8FF'], ['#4ADE80', '#C8FFD9']][Math.floor(Math.random() * 4)];
+      burst(viewW * (0.15 + Math.random() * 0.7), viewH * (0.1 + Math.random() * 0.4), 36, cols, 220, 1.3, 90);
+      SFX.pop();
+    }
+  }
+
+  function drawManga() {
+    const st = comic.steps[comic.si];
+    const pg = comic.pages[st.page];
+    const img = mangaImg[pg.img];
+    const cam = comic.cam || mangaTarget();
+    const pn = st.panel >= 0 ? pg.panels[st.panel] : null;
+    const fx = (pn && pn.fx) || [];
+    ctx.fillStyle = '#05060f';
+    ctx.fillRect(0, 0, viewW, viewH);
+    let sx = 0;
+    let sy = 0;
+    if (fx.includes('shake') && comic.t < 0.6) { const a = (0.6 - comic.t) * 14; sx = (Math.random() - 0.5) * a; sy = (Math.random() - 0.5) * a; }
+    const ox = viewW / 2 + sx;
+    const oy = (viewH - 30) / 2 + sy;
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(cam.z, cam.z);
+    ctx.translate(-cam.x, -cam.y);
+    ctx.drawImage(img, 0, 0);
+    if (pn) {
+      const r = stepRect(st);
+      ctx.fillStyle = 'rgba(3,5,16,0.7)';
+      ctx.beginPath();
+      ctx.rect(-r.iw, -r.ih, r.iw * 3, r.ih * 3);
+      ctx.rect(r.x, r.y, r.w, r.h);
+      ctx.fill('evenodd');
+      if (fx.includes('glow')) {
+        ctx.strokeStyle = `rgba(255,224,102,${0.35 + 0.25 * Math.sin(fxT * 4)})`;
+        ctx.lineWidth = 6 / cam.z;
+        ctx.strokeRect(r.x, r.y, r.w, r.h);
+      }
+    }
+    ctx.restore();
+
+    if (fx.includes('flash') && comic.t < 0.35) {
+      ctx.fillStyle = `rgba(255,255,255,${0.8 * (1 - comic.t / 0.35)})`;
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
+    if (fx.includes('snow') || pg.snow) {
+      ctx.fillStyle = 'rgba(234,244,255,0.85)';
+      for (let i = 0; i < 90; i++) {
+        const x = ((hash(i + 200) * viewW + Math.sin(fxT * 0.8 + i) * 20) % viewW + viewW) % viewW;
+        const y = (hash(i + 100) * viewH + fxT * (25 + hash(i + 300) * 45)) % viewH;
+        const s = 1 + hash(i + 7) * 2.2;
+        ctx.globalAlpha = 0.3 + hash(i + 11) * 0.6;
+        ctx.fillRect(x, y, s, s);
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (fx.includes('rewind')) {
+      ctx.fillStyle = 'rgba(136,228,255,0.08)';
+      for (let y = (fxT * 200) % 6; y < viewH; y += 6) ctx.fillRect(0, y, viewW, 2);
+    }
+    drawParticles();
+
+    if (pn) {
+      const r = stepRect(st);
+      const toScr = (fx2, fy2) => [ox + (r.x + fx2 * r.w - cam.x) * cam.z, oy + (r.y + fy2 * r.h - cam.y) * cam.z];
+      const u = clamp(Math.min(viewW, viewH * 1.6) / 520, 1, 2.1);
+      const tx = comic.text[pn.ti] || { b: [] };
+      if (tx.cap) {
+        const p0 = toScr(0, 0);
+        ctx.save(); ctx.translate(p0[0] + 4, p0[1] + 4); ctx.scale(u, u);
+        captionAt(tx.cap, 0, 0);
+        ctx.restore();
+      }
+      (pn.b || []).forEach((b, j) => {
+        const k = clamp((comic.t - 0.45 - j * 0.6) / 0.22, 0, 1);
+        if (k <= 0) return;
+        const pos = toScr(b.x, b.y);
+        const tip = toScr(b.tx, b.ty);
+        ctx.save();
+        ctx.translate(pos[0], pos[1]);
+        const pop = 0.8 + 0.2 * (1 - Math.pow(1 - k, 3));
+        ctx.scale(u * pop, u * pop);
+        bubble({ x: 0, y: 0, w: b.w || 150, tx: (tip[0] - pos[0]) / (u * pop), ty: (tip[1] - pos[1]) / (u * pop), think: b.think }, tx.b[b.t === undefined ? j : b.t], k);
+        ctx.restore();
+      });
+    }
+
+    const total = comic.steps.length;
+    for (let i = 0; i < total; i++) {
+      ctx.fillStyle = i <= comic.si ? '#FFE066' : 'rgba(255,255,255,0.2)';
+      ctx.fillRect(viewW / 2 - total * 7 + i * 14, viewH - 14, 10, 3);
+    }
+    ctx.globalAlpha = 0.45 + 0.3 * Math.sin(fxT * 3);
+    ctx.font = '600 12px ui-monospace, Consolas, monospace';
+    ctx.fillStyle = '#CDEBFF';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(T.next, viewW / 2, viewH - 28);
+    ctx.globalAlpha = 1;
+  }
+
+  function captionAt(text, x, y) {
+    ctx.font = '700 11px Onest, system-ui, sans-serif';
+    const lines = wrap(text, 220);
+    const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 14;
+    const h = lines.length * 13.5 + 8;
+    ctx.fillStyle = '#FFE066';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(x, y, w, h);
+    lines.forEach((l, i) => cText(l, x + 7, y + 5 + i * 13.5, '700 11px Onest, system-ui, sans-serif', INK));
+  }
+
   function playComic(id, done) {
-    comic = { id, panels: PANELS[id], text: T.comic[id], shown: 0, t: 0, done };
+    const pages = MANGA[id];
+    if (pages && pages.every((pg) => imgReady(pg.img))) {
+      comic = { id, kind: 'page', pages, steps: mangaSteps(pages), si: 0, text: T.comic[id], t: 0, done, panels: [] };
+      particles = [];
+    } else {
+      comic = { id, panels: PANELS[id], text: T.comic[id], shown: 0, t: 0, done };
+    }
     mode = 'comic';
     overlay.classList.add('is-comic');
     SFX.commit();
@@ -2866,6 +3043,15 @@
 
   function comicNext() {
     if (!comic) return;
+    if (comic.kind === 'page') {
+      const st = comic.steps[comic.si];
+      const nb = st.panel >= 0 ? (comic.pages[st.page].panels[st.panel].b || []).length : 0;
+      const full = 0.45 + nb * 0.6;
+      if (comic.t < full) { comic.t = full; return; }
+      if (comic.si < comic.steps.length - 1) { comic.si++; comic.t = 0; SFX.jump(); return; }
+      comicEnd();
+      return;
+    }
     if (comic.t < 0.35) { comic.t = 0.35; return; }
     if (comic.shown < comic.panels.length - 1) { comic.shown++; comic.t = 0; SFX.jump(); return; }
     comicEnd();
@@ -3119,6 +3305,7 @@
     requestAnimationFrame(() => overlay.classList.add('is-open'));
     resize();
     if (document.fonts && document.fonts.load) document.fonts.load('500 16px Caveat').catch(() => {});
+    preloadManga();
     comic = null;
     overlay.classList.remove('is-comic');
     loadLevel(0, { score: 0, feats: 0, bugs: 0 });
@@ -3263,6 +3450,7 @@
       win: () => levelClear(),
       comic(id, n) { ui.intro.hidden = true; playComic(id, () => { mode = 'play'; }); comic.shown = n === undefined ? comic.panels.length - 1 : n; comic.t = 5; },
       say(t) { say(null, t, 5); },
+      manga(id, pages) { MANGA[id] = pages; preloadManga(); },
     };
   }
 })();
