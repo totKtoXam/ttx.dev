@@ -2111,7 +2111,7 @@ body.is-matrix-active .egg-dock {
 @keyframes egg-bump { 40% { transform: scale(1.25); } }
 .egg-panel {
   position: fixed; left: max(20px, env(safe-area-inset-left)); bottom: 70px; z-index: 46; width: min(320px, calc(100vw - 40px));
-  padding: 14px 16px; border: 1px solid rgba(232, 201, 109, .4); border-radius: 16px; background: rgba(20, 22, 25, .96); color: #E4E5E8;
+  padding: 14px 16px; border: 1px solid rgba(232, 201, 109, .4); border-radius: 16px; background: #141619; color: #E4E5E8;
   font-size: .88rem; box-shadow: 0 20px 40px -18px rgba(0, 0, 0, .7); animation: egg-in .25s ease-out both;
 }
 .egg-panel strong { color: #E8C96D; }
