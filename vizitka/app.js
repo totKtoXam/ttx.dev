@@ -13,6 +13,13 @@ import * as THREE from 'three';
   const trailCtx = trailCanvas.getContext('2d');
 
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Встроена в главную (плавный переход без перезагрузки): интро ждёт сигнала, «назад» закрывает слой
+  const embedded = window.parent !== window && new URLSearchParams(location.search).has('embed');
+  function toHost(ev) {
+    if (embedded) window.parent.postMessage({ type: 'ttx-vizitka', ev }, location.origin);
+  }
+  let frontReady = false;
+  let readySent = false;
   const darkSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
   /* ---------- Toast ---------- */
@@ -619,7 +626,8 @@ import * as THREE from 'three';
     frontMaterial.needsUpdate = true;
     reflFrontMat.map = enhancedColorMap;
     reflFrontMat.needsUpdate = true;
-  });
+    frontReady = true;
+  }, undefined, () => { frontReady = true; });
   frontColorTex.colorSpace = THREE.SRGBColorSpace;
   frontColorTex.anisotropy = maxAniso;
   frontMaterial.map = frontColorTex;
@@ -859,6 +867,7 @@ import * as THREE from 'three';
     introTime: 0,
     introDuration: 1.25,
     introShockFired: false,
+    introHold: embedded && !skipIntro,
     // Feature 3: Spin overdrive energy
     spinEnergy: 0,
     shockCooldown: 0,
@@ -1483,7 +1492,7 @@ import * as THREE from 'three';
       let introZ = 0;
       let introScale = 1;
       if (state.introActive) {
-        state.introTime += dt;
+        if (!state.introHold) state.introTime += dt;
         const p = clamp(state.introTime / state.introDuration, 0, 1);
         const eased = 1 - Math.pow(1 - p, 3);
         introZ = -4.2 * (1 - eased);
@@ -1651,9 +1660,32 @@ import * as THREE from 'three';
       renderBackground(dt, !reducedMotionQuery.matches);
       renderNeonTrails();
       renderer.render(scene, camera);
+      if (embedded && frontReady && !readySent) {
+        readySent = true;
+        toHost('ready');
+      }
     }
 
     requestAnimationFrame(tick);
+  }
+
+  if (embedded) {
+    document.documentElement.classList.add('is-embed');
+    window.addEventListener('message', (e) => {
+      if (e.origin !== location.origin || e.source !== window.parent) return;
+      if (e.data && e.data.type === 'ttx-vizitka' && e.data.ev === 'start') {
+        state.introHold = false;
+        stage.focus({ preventScroll: true });
+      }
+    });
+    document.querySelector('.chip--brand')?.addEventListener('click', (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      toHost('close');
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') toHost('close');
+    });
   }
 
   renderBackground(0, false);
