@@ -407,7 +407,7 @@ export function renderAdminHtml(statuses, session) {
       backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
       border-top: 1px solid var(--line);
       padding: 6px 6px calc(6px + var(--safe-bottom));
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px;
     }
     .nav-item {
       --tab-c: var(--ink);
@@ -878,9 +878,146 @@ export function renderAdminHtml(statuses, session) {
         backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
       }
       .app { padding-top: 0; }
-      #themeToggle, .topbar .logout-form { display: none; }
+      #themeToggle, #statsBtn, .topbar .logout-form { display: none; }
     }
     @media (min-width: 820px) { .sheet-settings { display: none; } }
+
+    /* Переключатель вида и канбан */
+    .section-label { flex-wrap: wrap; }
+    .section-label .swipe-hint { margin-right: auto; }
+    .view-toggle {
+      display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px;
+      background: var(--sheet); border: 1px solid var(--line); text-transform: none; letter-spacing: 0;
+    }
+    .view-toggle button {
+      display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 10px;
+      border: 0; border-radius: 7px; background: transparent; color: var(--pencil);
+      font: 500 12.5px/1 var(--font); cursor: pointer;
+    }
+    .view-toggle button svg { width: 15px; height: 15px; }
+    .view-toggle button[aria-pressed="true"] { background: var(--ink-soft); color: var(--ink); font-weight: 600; }
+    body.view-kanban .swipe-hint, body.view-kanban #stageStrip { display: none !important; }
+    body.view-kanban .cards { display: block; }
+    @media (min-width: 1100px) { body.view-kanban .app { max-width: none; } }
+
+    .kanban {
+      display: grid; grid-auto-flow: column; grid-auto-columns: minmax(268px, 1fr);
+      gap: 12px; overflow-x: auto; padding-bottom: 10px; align-items: start;
+      scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+    }
+    @media (max-width: 819px) {
+      .kanban { grid-auto-columns: 84vw; margin: 0 -14px; padding: 0 14px 10px; scroll-padding: 0 14px; }
+    }
+    .kb-col {
+      scroll-snap-align: start;
+      background: color-mix(in srgb, var(--sheet) 70%, var(--paper)); border: 1px solid var(--line);
+      border-radius: 14px; display: flex; flex-direction: column; min-height: 140px;
+      transition: border-color .15s, background .15s;
+    }
+    .kb-col.is-over { border-color: var(--sc); background: var(--sbg); }
+    .kb-head {
+      display: flex; align-items: center; gap: 8px; padding: 11px 12px 9px;
+      border-bottom: 1px solid var(--line); position: relative;
+    }
+    .kb-head::before { content: ""; position: absolute; left: 12px; right: 12px; top: -1px; height: 3px; border-radius: 0 0 3px 3px; background: var(--sc); }
+    .kb-head .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sc); flex: none; }
+    .kb-title { font-size: 13px; font-weight: 600; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kb-count { font-size: 11.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--sbg); color: var(--sc); }
+    .kb-sum { font-size: 11.5px; color: var(--pencil); white-space: nowrap; }
+    .kb-body { display: flex; flex-direction: column; gap: 8px; padding: 10px; flex: 1; }
+    .kb-empty { font-size: 12.5px; color: var(--pencil); text-align: center; padding: 18px 6px; border: 1px dashed var(--line); border-radius: 10px; }
+    .kb-card {
+      background: var(--sheet); border: 1px solid var(--line); border-radius: 11px; padding: 10px 11px;
+      cursor: pointer; display: flex; flex-direction: column; gap: 5px; position: relative;
+      transition: border-color .15s, box-shadow .15s, opacity .15s;
+    }
+    .kb-card:hover { border-color: color-mix(in srgb, var(--sc) 55%, var(--line)); }
+    .kb-card[draggable="true"] { cursor: grab; }
+    .kb-card.is-dragging { opacity: .45; }
+    .kb-card.is-selected { border-color: var(--sc); box-shadow: 0 0 0 1px var(--sc) inset; }
+    .kb-card .card-eyebrow { font-size: 10.5px; }
+    .kb-name { font-size: 14px; font-weight: 600; line-height: 1.3; }
+    .kb-company { font-size: 12px; color: var(--pencil); margin-top: -3px; }
+    .kb-task { font-size: 12.5px; color: var(--pencil); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; }
+    .kb-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 3px; }
+    .kb-foot .card-sum { font-size: 12px; }
+    .kb-arrows { display: flex; gap: 4px; margin-left: auto; }
+    .kb-arrow {
+      width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--sheet-2);
+      color: var(--pencil); display: grid; place-items: center; cursor: pointer;
+    }
+    .kb-arrow:hover { color: var(--text); border-color: var(--pencil); }
+    .kb-arrow svg { width: 14px; height: 14px; }
+    .kb-arrow:disabled { opacity: .35; cursor: default; }
+
+    /* Раздел «Аналитика» */
+    .nav-item[data-page="analytics"] { --tab-c: var(--ink); --tab-bg: var(--ink-soft); }
+    @media (min-width: 820px) and (max-width: 1099px) { .bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+    @media (min-width: 1100px) { .sidebar .nav-item[data-page] { display: none; } }
+    .side-btn.is-active { background: var(--ink-soft); color: var(--ink); }
+    .side-btn.is-active svg { color: var(--ink); }
+    body.page-analytics #ordersPage { display: none; }
+    .an-page { display: flex; flex-direction: column; gap: 14px; }
+    .an-page[hidden] { display: none; }
+    .an-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .an-links { display: flex; flex-wrap: wrap; gap: 6px; }
+    .an-links .btn { min-height: 34px; padding: 4px 10px 4px 5px; font-size: 12.5px; gap: 7px; }
+    .an-links .logo { width: 24px; height: 24px; border-radius: 6px; border: 0; background: transparent; }
+    .an-links .logo svg, .an-links .logo img { width: 16px; height: 16px; }
+    #anBody { display: flex; flex-direction: column; gap: 14px; }
+    .an-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (min-width: 700px) { .an-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 1280px) { .an-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+    .an-kpi { background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; padding: 13px 15px; min-width: 0; }
+    .an-kpi span { display: block; font-size: 12px; color: var(--pencil); }
+    .an-kpi b { display: block; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; line-height: 1.1; }
+    .an-kpi small { display: block; font-size: 11.5px; color: var(--pencil); margin-top: 4px; }
+    .an-kpi.is-accent b { color: var(--ink); }
+    .an-kpi.is-empty b { color: var(--pencil); }
+    .an-card { background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; padding: 15px 16px; min-width: 0; }
+    .an-card h2 { margin: 0 0 12px; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .an-card h2 small { font-size: 12px; font-weight: 400; color: var(--pencil); }
+    .an-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    @media (min-width: 900px) { .an-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .an-bars { display: flex; flex-direction: column; gap: 10px; }
+    .an-empty { font-size: 13px; color: var(--pencil); padding: 10px 0; }
+    .an-banner {
+      display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 14px;
+      background: var(--ink-soft); border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); font-size: 13.5px; line-height: 1.5;
+    }
+    .an-banner b { display: block; margin-bottom: 2px; }
+    .an-banner ol { margin: 6px 0 0; padding-left: 18px; color: var(--pencil); }
+    .an-banner code { background: var(--sheet); border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; color: var(--text); }
+    .chart { position: relative; }
+    .chart svg { display: block; width: 100%; height: 220px; touch-action: pan-y; }
+    .chart .grid-line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    .chart .area { fill: var(--ink-soft); }
+    .chart .line { fill: none; stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+    .chart .lead-bar { fill: var(--lead-c); }
+    :root { --lead-c: #F7C948; }
+    :root[data-theme="light"] { --lead-c: #E0A800; }
+    .chart .hover-line { stroke: var(--pencil); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-dasharray: 3 3; }
+    .chart-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--pencil); margin-top: 6px; }
+    .chart-legend { display: flex; gap: 14px; font-size: 12px; color: var(--pencil); font-weight: 400; }
+    .chart-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+    .chart-tip {
+      position: absolute; top: 6px; pointer-events: none; background: var(--text); color: var(--paper);
+      font-size: 12px; padding: 6px 9px; border-radius: 8px; white-space: nowrap; transform: translateX(-50%); display: none;
+    }
+    .chart-tip.show { display: block; }
+    .an-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .an-table th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--pencil); padding: 0 10px 8px 0; white-space: nowrap; }
+    .an-table td { padding: 9px 10px 9px 0; border-top: 1px solid var(--line); vertical-align: top; }
+    .an-table td.num, .an-table th.num { text-align: right; white-space: nowrap; }
+    .an-table .muted { color: var(--pencil); }
+    .an-scroll { overflow-x: auto; }
+    .seg { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--sheet-2); margin-bottom: 14px; gap: 2px; }
+    .seg i { display: block; height: 100%; }
+    .seg-legend { display: flex; flex-direction: column; gap: 9px; font-size: 13px; }
+    .seg-legend div { display: flex; align-items: center; gap: 8px; }
+    .seg-legend .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+    .seg-legend b { margin-left: auto; }
+    .seg-legend small { color: var(--pencil); width: 48px; text-align: right; }
 
     /* Удаление заявки */
     .btn-danger { background: var(--bad-soft); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
@@ -980,6 +1117,12 @@ export function renderAdminHtml(statuses, session) {
           </span>
           <span class="nav-label">Завершено</span>
         </button>
+        <button type="button" class="nav-item" data-page="analytics">
+          <span class="nav-pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+          </span>
+          <span class="nav-label">Аналитика</span>
+        </button>
       </nav>
     <div class="side-title">Инструменты</div>
     <button type="button" class="side-btn" id="sideStatsBtn">
@@ -1031,6 +1174,7 @@ export function renderAdminHtml(statuses, session) {
     </header>
 
 
+    <div id="ordersPage">
     <section class="summary-card" aria-label="Сводка">
       <div class="summary-left">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
@@ -1110,13 +1254,38 @@ export function renderAdminHtml(statuses, session) {
     <div class="stage-strip" id="stageStrip" role="group" aria-label="Фильтр по этапу"></div>
 
     <div class="section-label">
-      <span id="listHeading">Все заявки</span>
-      <span><span class="swipe-hint">свайп ← / → меняет статус · </span><span id="listCount"></span></span>
+      <span><span id="listHeading">Все заявки</span> · <span id="listCount"></span></span>
+      <span class="swipe-hint">свайп ← / → меняет статус</span>
+      <div class="view-toggle" role="group" aria-label="Вид">
+        <button type="button" data-view="list" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Список
+        </button>
+        <button type="button" data-view="kanban" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="5" height="18" rx="1.5"/><rect x="10" y="3" width="5" height="12" rx="1.5"/><rect x="17" y="3" width="4" height="8" rx="1.5"/></svg>Канбан
+        </button>
+      </div>
     </div>
 
     <div class="cards" id="ordersList" aria-live="polite">
       <div class="empty-state">Загружаем заявки…</div>
     </div>
+    </div>
+
+    <section id="analyticsPage" class="an-page" hidden aria-label="Аналитика">
+      <div class="an-head">
+        <div class="period-switch view-toggle" role="group" aria-label="Период">
+          <button type="button" data-days="7" aria-pressed="false">7 дней</button>
+          <button type="button" data-days="30" aria-pressed="true">30 дней</button>
+          <button type="button" data-days="90" aria-pressed="false">90 дней</button>
+        </div>
+        <div class="an-links">
+          <a class="btn" href="https://metrika.yandex.ru/dashboard?id=${METRIKA_ID}" target="_blank" rel="noopener" data-ext><span class="logo" data-logo="metrika">${LOGOS.metrika}</span>Метрика</a>
+          <a class="btn" href="https://metrika.yandex.ru/stat/visor?id=${METRIKA_ID}" target="_blank" rel="noopener" data-ext><span class="logo" data-logo="metrika">${LOGOS.metrika}</span>Вебвизор</a>
+          <a class="btn" href="https://dash.cloudflare.com/${CF_ACCOUNT}/web-analytics" target="_blank" rel="noopener" data-ext><span class="logo" data-logo="cloudflare">${LOGOS.cloudflare}</span>Cloudflare</a>
+        </div>
+      </div>
+      <div id="anBody"><div class="empty-state">Загружаем аналитику…</div></div>
+    </section>
   </div>
   </div>
 
@@ -1133,33 +1302,6 @@ export function renderAdminHtml(statuses, session) {
       </form>
     </div>
     <div class="dlg-body" id="dialogBody"></div>
-  </dialog>
-
-  <dialog id="statsDialog" closedby="any" aria-labelledby="statsTitle">
-    <div class="dlg-head">
-      <div>
-        <h1 id="statsTitle">Аналитика</h1>
-        <div class="dlg-sub">Яндекс Метрика и заявки по источникам</div>
-      </div>
-      <form method="dialog" style="margin:0">
-        <button type="submit" class="icon-btn" aria-label="Закрыть">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        </button>
-      </form>
-    </div>
-    <div class="dlg-body">
-      <div class="period-switch" role="group" aria-label="Период">
-        <button type="button" class="flag-chip" data-days="7" aria-pressed="false">7 дней</button>
-        <button type="button" class="flag-chip" data-days="30" aria-pressed="true">30 дней</button>
-      </div>
-      <div id="statsBody"><div class="empty-state">Загружаем…</div></div>
-      <div>
-        <div class="link-list">
-          <a class="btn btn-ink" href="https://metrika.yandex.ru/dashboard?id=${METRIKA_ID}" target="_blank" rel="noopener" data-ext>Открыть Яндекс Метрику</a>
-          <a class="btn" href="https://dash.cloudflare.com/${CF_ACCOUNT}/web-analytics" target="_blank" rel="noopener" data-ext>Открыть Cloudflare Web Analytics</a>
-        </div>
-      </div>
-    </div>
   </dialog>
 
   <dialog id="servicesDialog" closedby="any" aria-labelledby="servicesTitle">
@@ -1471,6 +1613,11 @@ export function renderAdminHtml(statuses, session) {
         : tabTitles[activeTab];
       document.getElementById('listCount').textContent = String(list.length);
 
+      if (viewMode === 'kanban') {
+        renderKanban(list);
+        return;
+      }
+
       if (!list.length) {
         elList.innerHTML = '<div class="empty-state">Заявок по выбранным параметрам нет.</div>';
         return;
@@ -1574,6 +1721,131 @@ export function renderAdminHtml(statuses, session) {
         });
       });
     }
+
+    /* ---------- Канбан ---------- */
+    let viewMode = localStorage.getItem('ttx:admin-view') === 'kanban' ? 'kanban' : 'list';
+    let dragId = null;
+
+    function setView(mode) {
+      viewMode = mode;
+      try { localStorage.setItem('ttx:admin-view', mode); } catch (e) {}
+      document.body.classList.toggle('view-kanban', mode === 'kanban');
+      document.querySelectorAll('.view-toggle [data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === mode)));
+      if (mode === 'kanban') activeStage = 'all';
+      renderStageStrip();
+      renderCards();
+    }
+
+    function sumTotals(list) {
+      let sum = 0;
+      for (const o of list) {
+        const n = Number(String(o.estimate.total || '').replace(/[^0-9]/g, ''));
+        if (n) sum += n;
+      }
+      return sum ? new Intl.NumberFormat('ru-RU').format(sum) + ' ₸' : '';
+    }
+
+    function renderKanban(list) {
+      const cols = STATUSES.filter((s) => matchesTab({ status: s.id }, activeTab));
+      const leftSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';
+      const rightSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
+      const canDrag = !window.matchMedia('(pointer: coarse)').matches;
+
+      elList.innerHTML = '<div class="kanban">' + cols.map((st) => {
+        const items = list.filter((o) => o.status === st.id);
+        const idx = STATUSES.findIndex((s) => s.id === st.id);
+        const sum = sumTotals(items);
+        const cards = items.map((o) => {
+          const priceTier = getPriceTier(o);
+          const prev = STATUSES[idx - 1], next = STATUSES[idx + 1];
+          return '<article class="kb-card" data-open="' + o.id + '" data-st="' + esc(st.id) + '" tabindex="0" role="button"' + (canDrag ? ' draggable="true"' : '') + '>' +
+            '<span class="card-eyebrow">' + esc(['№ ' + o.id, fmtShortDate(o.created_at)].join(' · ')) + '</span>' +
+            '<div class="kb-name">' + esc(o.client.name) + '</div>' +
+            (o.client.company ? '<div class="kb-company">' + esc(o.client.company) + '</div>' : '') +
+            '<div class="kb-task">' + esc(o.client.message) + '</div>' +
+            '<div class="kb-foot">' +
+              (o.estimate.total ? '<span class="card-sum" data-price="' + priceTier + '">' + esc(o.estimate.total) + '</span>' : '<span class="card-sum" data-price="none">без расчёта</span>') +
+              '<span class="kb-arrows">' +
+                '<button type="button" class="kb-arrow" data-stop="1"' + (prev ? ' data-move="' + o.id + '" data-to="' + prev.id + '" title="← ' + esc(prev.label) + '" aria-label="Вернуть в «' + esc(prev.label) + '»"' : ' disabled aria-hidden="true"') + '>' + leftSvg + '</button>' +
+                '<button type="button" class="kb-arrow" data-stop="1"' + (next ? ' data-move="' + o.id + '" data-to="' + next.id + '" title="' + esc(next.label) + ' →" aria-label="Перевести в «' + esc(next.label) + '»"' : ' disabled aria-hidden="true"') + '>' + rightSvg + '</button>' +
+              '</span>' +
+            '</div>' +
+          '</article>';
+        }).join('');
+        return '<section class="kb-col" data-st="' + esc(st.id) + '" data-col="' + esc(st.id) + '" aria-label="' + esc(st.label) + '">' +
+          '<div class="kb-head"><span class="dot"></span><span class="kb-title">' + esc(st.label) + '</span>' +
+            (sum ? '<span class="kb-sum">' + sum + '</span>' : '') +
+            '<span class="kb-count">' + items.length + '</span></div>' +
+          '<div class="kb-body">' + (cards || '<div class="kb-empty">' + (canDrag ? 'Перетащите сюда заявку' : 'Пусто') + '</div>') + '</div>' +
+        '</section>';
+      }).join('') + '</div>';
+
+      requestAnimationFrame(markSelected);
+      elList.querySelectorAll('.kb-card').forEach((card) => {
+        card.addEventListener('click', (ev) => {
+          if (ev.target.closest('[data-stop]')) return;
+          openOrderModal(Number(card.dataset.open));
+        });
+        card.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openOrderModal(Number(card.dataset.open)); }
+        });
+        card.addEventListener('dragstart', (ev) => {
+          dragId = Number(card.dataset.open);
+          card.classList.add('is-dragging');
+          ev.dataTransfer.effectAllowed = 'move';
+          ev.dataTransfer.setData('text/plain', String(dragId));
+        });
+        card.addEventListener('dragend', () => {
+          card.classList.remove('is-dragging');
+          elList.querySelectorAll('.kb-col.is-over').forEach((c) => c.classList.remove('is-over'));
+          dragId = null;
+        });
+      });
+      elList.querySelectorAll('.kb-col').forEach((col) => {
+        col.addEventListener('dragover', (ev) => {
+          if (dragId == null) return;
+          ev.preventDefault();
+          ev.dataTransfer.dropEffect = 'move';
+          col.classList.add('is-over');
+        });
+        col.addEventListener('dragleave', (ev) => {
+          if (!col.contains(ev.relatedTarget)) col.classList.remove('is-over');
+        });
+        col.addEventListener('drop', (ev) => {
+          ev.preventDefault();
+          col.classList.remove('is-over');
+          const id = dragId != null ? dragId : Number(ev.dataTransfer.getData('text/plain'));
+          if (id) moveOrder(id, col.dataset.col);
+        });
+      });
+      elList.querySelectorAll('[data-move]').forEach((btn) => {
+        btn.addEventListener('click', () => moveOrder(Number(btn.dataset.move), btn.dataset.to));
+      });
+    }
+
+    // Сразу переносим карточку, затем сохраняем; при ошибке возвращаем на место
+    async function moveOrder(orderId, toStatus) {
+      const o = orders.find((x) => x.id === orderId);
+      if (!o || o.status === toStatus) return;
+      const prevStatus = o.status;
+      o.status = toStatus;
+      renderSummary();
+      renderCards();
+      const ok = await updateStatus(orderId, toStatus);
+      if (!ok) {
+        const cur = orders.find((x) => x.id === orderId);
+        if (cur) cur.status = prevStatus;
+        renderSummary();
+        renderCards();
+      }
+    }
+
+    document.querySelectorAll('.view-toggle [data-view]').forEach((b) => {
+      b.addEventListener('click', () => {
+        tgApp?.HapticFeedback?.impactOccurred('light');
+        setView(b.dataset.view);
+      });
+    });
 
     // Свайп влево / вправо на мобильных для перевода статуса
     function wireSwipe(shell, card) {
@@ -1754,7 +2026,7 @@ export function renderAdminHtml(statuses, session) {
     desktopMq.addEventListener('change', () => { if (elDialog.open) elDialog.close(); });
 
     function markSelected() {
-      elList.querySelectorAll('.order-card').forEach((c) => {
+      elList.querySelectorAll('.order-card, .kb-card').forEach((c) => {
         c.classList.toggle('is-selected', Number(c.dataset.open) === activeOrderId && elDialog.classList.contains('is-docked'));
       });
     }
@@ -1824,9 +2096,11 @@ export function renderAdminHtml(statuses, session) {
         const st = STATUS_MAP[newStatus];
         tgApp?.HapticFeedback?.notificationOccurred('success');
         showToast('Статус: ' + (st ? st.label : newStatus) + (data.telegram_synced === false ? ' (Telegram не обновлён)' : ''));
+        return true;
       } catch (err) {
         tgApp?.HapticFeedback?.notificationOccurred('error');
         showToast('Ошибка: ' + err.message);
+        return false;
       } finally {
         if (ctrl) ctrl.disabled = false;
       }
@@ -1848,8 +2122,9 @@ export function renderAdminHtml(statuses, session) {
     }
 
     // Tabs
-    document.querySelectorAll('#bottomNav .nav-item').forEach((btn) => {
+    document.querySelectorAll('#bottomNav .nav-item[data-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (currentPage !== 'orders') setPage('orders');
         activeTab = btn.dataset.tab;
         activeStage = 'all';
         document.querySelectorAll('#bottomNav .nav-item').forEach((b) => b.removeAttribute('aria-current'));
@@ -1968,11 +2243,12 @@ export function renderAdminHtml(statuses, session) {
       showToast('Тема: ' + THEME_META[next].label.toLowerCase());
     });
 
-    /* ---------- Аналитика и сервисы ---------- */
-    const elStats = document.getElementById('statsDialog');
-    const elStatsBody = document.getElementById('statsBody');
+    /* ---------- Раздел «Аналитика» ---------- */
     const elServices = document.getElementById('servicesDialog');
-    let statsDays = 30;
+    const elAnPage = document.getElementById('analyticsPage');
+    const elAnBody = document.getElementById('anBody');
+    let anDays = 30;
+    let currentPage = 'orders';
 
     function fmtNum(n) {
       return new Intl.NumberFormat('ru-RU').format(Math.round(Number(n) || 0));
@@ -1982,64 +2258,223 @@ export function renderAdminHtml(statuses, session) {
       const m = Math.floor(s / 60);
       return m + ':' + String(s % 60).padStart(2, '0');
     }
+    function fmtPct(x) {
+      return (Number(x) || 0).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + '%';
+    }
     function barsHtml(rows) {
       const max = Math.max(1, ...rows.map((r) => r[1]));
       return rows
         .map(([name, n]) =>
-          '<div class="bar-row"><span class="name">' + esc(name) + '</span><b>' + fmtNum(n) + '</b>' +
+          '<div class="bar-row"><span class="name">' + esc(name || '—') + '</span><b>' + fmtNum(n) + '</b>' +
           '<span class="bar"><i style="width:' + Math.max(3, Math.round((n / max) * 100)) + '%"></i></span></div>'
         )
         .join('');
     }
-
-    function renderStats(data) {
-      const m = data.metrika || {};
-      let metrikaHtml;
-      if (m.ok) {
-        const t = m.totals || {};
-        metrikaHtml =
-          '<div class="kpi-grid">' +
-            '<div class="kpi"><b>' + fmtNum(t.visits) + '</b><span>визиты</span></div>' +
-            '<div class="kpi"><b>' + fmtNum(t.users) + '</b><span>посетители</span></div>' +
-            '<div class="kpi"><b>' + fmtDuration(t.avgDuration) + '</b><span>время на сайте, мин</span></div>' +
-            '<div class="kpi"><b>' + (Number(t.bounceRate) || 0).toFixed(1) + '%</b><span>отказы</span></div>' +
-          '</div>' +
-          (m.sources && m.sources.length
-            ? '<div class="dlg-block-title" style="margin-top:14px">Источники визитов</div><div class="info-card">' + barsHtml(m.sources) + '</div>'
-            : '');
-      } else if (m.error === 'no_token') {
-        metrikaHtml = '<p class="stats-note">Чтобы видеть визиты и время на сайте прямо здесь, добавьте в воркер секрет <code>METRIKA_TOKEN</code> (OAuth-токен Яндекса с правом чтения Метрики). Пока статистика доступна по кнопке ниже.</p>';
-      } else {
-        metrikaHtml = '<p class="stats-note">Метрика не ответила' + (m.error === 'auth' ? ': токен не подходит или истёк' : '') + '. Откройте отчёт по кнопке ниже.</p>';
-      }
-      const l = data.leads || { total: 0, sources: [] };
-      const leadsHtml = l.total
-        ? '<div class="info-card">' + barsHtml(l.sources) + '</div>'
-        : '<p class="stats-note">За этот период заявок нет.</p>';
-      elStatsBody.innerHTML =
-        '<div><div class="dlg-block-title">Яндекс Метрика · ' + data.days + ' дней</div>' + metrikaHtml + '</div>' +
-        '<div style="margin-top:16px"><div class="dlg-block-title">Заявки по источникам · всего ' + l.total + '</div>' + leadsHtml + '</div>';
+    function kzToday() {
+      return new Date(Date.now() + 5 * 3600 * 1000).toISOString().slice(0, 10);
+    }
+    function dayRange(days) {
+      const out = [];
+      const end = new Date(kzToday() + 'T00:00:00Z').getTime();
+      for (let i = days - 1; i >= 0; i--) out.push(new Date(end - i * 86400000).toISOString().slice(0, 10));
+      return out;
+    }
+    function fmtDay(d) {
+      return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
     }
 
-    async function loadStats() {
-      elStatsBody.innerHTML = '<div class="empty-state">Загружаем…</div>';
+    // График: визиты линией (если подключена Метрика) и заявки столбиками по дням
+    const CH_W = 600, CH_H = 200, CH_P = 6;
+    function chartHtml(series, hasVisits) {
+      const n = series.length;
+      const maxV = Math.max(1, ...series.map((x) => x.visits || 0));
+      const maxL = Math.max(1, ...series.map((x) => x.leads || 0));
+      const step = (CH_W - CH_P * 2) / Math.max(1, n - 1);
+      const x = (i) => CH_P + i * step;
+      const yV = (v) => CH_H - CH_P - (v / maxV) * (CH_H - CH_P * 2 - 10);
+      let grid = '';
+      for (let g = 1; g <= 3; g++) grid += '<line class="grid-line" x1="0" x2="' + CH_W + '" y1="' + (CH_H * g / 4) + '" y2="' + (CH_H * g / 4) + '"/>';
+      const bw = Math.max(2, Math.min(18, step * 0.55));
+      const bars = series.map((d, i) => {
+        if (!d.leads) return '';
+        const h = (d.leads / maxL) * (hasVisits ? CH_H * 0.45 : CH_H - CH_P * 2 - 10);
+        return '<rect class="lead-bar" x="' + (x(i) - bw / 2) + '" y="' + (CH_H - CH_P - h) + '" width="' + bw + '" height="' + h + '" rx="2"/>';
+      }).join('');
+      let line = '';
+      if (hasVisits) {
+        const pts = series.map((d, i) => x(i).toFixed(1) + ',' + yV(d.visits || 0).toFixed(1));
+        line = '<path class="area" d="M' + x(0) + ',' + (CH_H - CH_P) + ' L' + pts.join(' L') + ' L' + x(n - 1) + ',' + (CH_H - CH_P) + ' Z"/>' +
+          '<path class="line" d="M' + pts.join(' L') + '"/>';
+      }
+      const mid = series[Math.floor(n / 2)];
+      return '<div class="chart" data-chart>' +
+        '<svg viewBox="0 0 ' + CH_W + ' ' + CH_H + '" preserveAspectRatio="none" role="img" aria-label="Визиты и заявки по дням">' + grid + line + bars +
+        '<line class="hover-line" x1="0" x2="0" y1="0" y2="' + CH_H + '" style="display:none"/></svg>' +
+        '<div class="chart-tip"></div>' +
+        '<div class="chart-axis"><span>' + fmtDay(series[0].date) + '</span><span>' + fmtDay(mid.date) + '</span><span>' + fmtDay(series[n - 1].date) + '</span></div>' +
+      '</div>';
+    }
+
+    function wireChart(series, hasVisits) {
+      const box = elAnBody.querySelector('[data-chart]');
+      if (!box) return;
+      const svg = box.querySelector('svg');
+      const tip = box.querySelector('.chart-tip');
+      const hl = box.querySelector('.hover-line');
+      const n = series.length;
+      const show = (clientX) => {
+        const r = svg.getBoundingClientRect();
+        const rel = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+        const i = Math.round(rel * (n - 1));
+        const d = series[i];
+        const px = CH_P + i * ((CH_W - CH_P * 2) / Math.max(1, n - 1));
+        hl.setAttribute('x1', px); hl.setAttribute('x2', px); hl.style.display = '';
+        tip.innerHTML = '<b>' + fmtDay(d.date) + '</b> · ' + (hasVisits ? fmtNum(d.visits) + ' визитов · ' : '') + d.leads + ' заявок';
+        tip.style.left = Math.min(r.width - 80, Math.max(80, (px / CH_W) * r.width)) + 'px';
+        tip.classList.add('show');
+      };
+      const hide = () => { tip.classList.remove('show'); hl.style.display = 'none'; };
+      svg.addEventListener('pointermove', (e) => show(e.clientX));
+      svg.addEventListener('pointerdown', (e) => show(e.clientX));
+      svg.addEventListener('pointerleave', hide);
+    }
+
+    const DEVICE_COLORS = ['var(--ink)', 'var(--st-estimate)', 'var(--st-mvp)', 'var(--st-negotiate)', 'var(--pencil)'];
+
+    function renderAnalytics(data) {
+      const m = data.metrika || {};
+      const l = data.leads || { total: 0, sources: [], campaigns: [], byDay: [] };
+      const hasM = Boolean(m.ok);
+      const t = m.totals || {};
+      const leadsByDay = new Map(l.byDay || []);
+      const visitsByDay = new Map((m.daily || []).map((r) => [r[0], r[1]]));
+      const series = dayRange(data.days).map((d) => ({ date: d, visits: visitsByDay.get(d) || 0, leads: leadsByDay.get(d) || 0 }));
+      const conv = hasM && t.visits ? (l.total / t.visits) * 100 : null;
+      const dash = '—';
+      const needM = 'Появится после подключения Метрики';
+
+      let banner = '';
+      if (!hasM) {
+        banner = m.error === 'no_token'
+          ? '<div class="an-banner"><div><b>Подключите Яндекс Метрику, чтобы видеть визиты, время на сайте, устройства и города</b>' +
+            'Сейчас показаны заявки из базы.<ol>' +
+            '<li>На oauth.yandex.ru создайте приложение с доступом «Яндекс.Метрика: получение статистики».</li>' +
+            '<li>Получите токен: oauth.yandex.ru/authorize?response_type=token&amp;client_id=ID_приложения.</li>' +
+            '<li>Cloudflare → воркер ttxdev → Settings → Variables and Secrets → секрет <code>METRIKA_TOKEN</code>.</li></ol></div></div>'
+          : '<div class="an-banner"><div><b>Метрика не ответила' + (m.error === 'auth' ? ': токен не подходит или истёк' : '') + '</b>Показаны заявки из базы. Полные отчёты открываются кнопкой «Метрика» выше.</div></div>';
+      }
+
+      const kpi = (label, value, sub, cls) =>
+        '<div class="an-kpi' + (cls ? ' ' + cls : '') + '"><span>' + label + '</span><b>' + value + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
+      const kpis = '<div class="an-kpis">' +
+        kpi('Визиты', hasM ? fmtNum(t.visits) : dash, hasM ? fmtNum(t.pageviews) + ' просмотров' : 'нужна Метрика', hasM ? '' : 'is-empty') +
+        kpi('Посетители', hasM ? fmtNum(t.users) : dash, hasM ? 'уникальные' : 'нужна Метрика', hasM ? '' : 'is-empty') +
+        kpi('Время на сайте', hasM ? fmtDuration(t.avgDuration) : dash, hasM ? 'мин:сек в среднем' : 'нужна Метрика', hasM ? '' : 'is-empty') +
+        kpi('Отказы', hasM ? fmtPct(t.bounceRate) : dash, hasM ? 'визиты короче 15 с' : 'нужна Метрика', hasM ? '' : 'is-empty') +
+        kpi('Заявки', fmtNum(l.total), 'за ' + data.days + ' дней', 'is-accent') +
+        kpi('Конверсия', conv == null ? dash : fmtPct(conv), 'заявок на 100 визитов', conv == null ? 'is-empty' : 'is-accent') +
+      '</div>';
+
+      const chart = '<div class="an-card"><h2>' + (hasM ? 'Визиты и заявки по дням' : 'Заявки по дням') +
+        '<span class="chart-legend">' + (hasM ? '<span><i style="background:var(--ink)"></i>визиты</span>' : '') +
+        '<span><i style="background:var(--lead-c)"></i>заявки</span></span></h2>' +
+        chartHtml(series, hasM) + '</div>';
+
+      const sources = '<div class="an-card"><h2>Источники визитов <small>Метрика</small></h2>' +
+        (hasM && m.sources && m.sources.length ? '<div class="an-bars">' + barsHtml(m.sources) + '</div>' : '<div class="an-empty">' + (hasM ? 'Нет данных за период' : needM) + '</div>') + '</div>';
+      const leadSources = '<div class="an-card"><h2>Заявки по источникам <small>всего ' + l.total + '</small></h2>' +
+        (l.total ? '<div class="an-bars">' + barsHtml(l.sources) + '</div>' : '<div class="an-empty">За этот период заявок нет</div>') + '</div>';
+
+      // UTM: визиты из Метрики и заявки из базы по одинаковым source / medium / campaign
+      const utm = new Map();
+      for (const [src, med, camp, v] of (m.utm || [])) {
+        utm.set([src || '', med || '', camp || ''].join('|'), { src, med, camp, visits: v, leads: 0 });
+      }
+      for (const [src, med, camp, n] of (l.campaigns || [])) {
+        const k = [src || '', med || '', camp || ''].join('|');
+        const row = utm.get(k) || { src, med, camp, visits: null, leads: 0 };
+        row.leads += n;
+        utm.set(k, row);
+      }
+      const utmRows = [...utm.values()].sort((a, b) => (b.leads - a.leads) || ((b.visits || 0) - (a.visits || 0)));
+      const utmTable = '<div class="an-card"><h2>UTM-кампании <small>визиты, заявки, конверсия</small></h2>' +
+        (utmRows.length
+          ? '<div class="an-scroll"><table class="an-table"><thead><tr><th>Источник / канал</th><th>Кампания</th><th class="num">Визиты</th><th class="num">Заявки</th><th class="num">Конв.</th></tr></thead><tbody>' +
+            utmRows.map((r) => '<tr><td>' + esc(r.src || '—') + ' <span class="muted">/ ' + esc(r.med || '—') + '</span></td><td>' + esc(r.camp || '—') + '</td>' +
+              '<td class="num">' + (r.visits == null ? '<span class="muted">—</span>' : fmtNum(r.visits)) + '</td><td class="num"><b>' + r.leads + '</b></td>' +
+              '<td class="num">' + (r.visits ? fmtPct((r.leads / r.visits) * 100) : '<span class="muted">—</span>') + '</td></tr>').join('') +
+            '</tbody></table></div>'
+          : '<div class="an-empty">Пока нет визитов и заявок с UTM-метками. Добавляйте к ссылкам ?utm_source=…&amp;utm_medium=…&amp;utm_campaign=…</div>') +
+        '</div>';
+
+      let devices;
+      if (hasM && m.devices && m.devices.length) {
+        const total = m.devices.reduce((a, r) => a + r[1], 0) || 1;
+        devices = '<div class="seg">' + m.devices.map((r, i) => '<i style="width:' + (r[1] / total) * 100 + '%;background:' + DEVICE_COLORS[i % 5] + '"></i>').join('') + '</div>' +
+          '<div class="seg-legend">' + m.devices.map((r, i) => '<div><span class="sw" style="background:' + DEVICE_COLORS[i % 5] + '"></span>' + esc(r[0] || '—') + '<b>' + fmtNum(r[1]) + '</b><small>' + fmtPct((r[1] / total) * 100) + '</small></div>').join('') + '</div>';
+      } else {
+        devices = '<div class="an-empty">' + (hasM ? 'Нет данных за период' : needM) + '</div>';
+      }
+      const geo = hasM && m.geo && m.geo.length ? '<div class="an-bars">' + barsHtml(m.geo) + '</div>' : '<div class="an-empty">' + (hasM ? 'Нет данных за период' : needM) + '</div>';
+
+      elAnBody.innerHTML = banner + kpis + chart +
+        '<div class="an-grid">' + sources + leadSources + '</div>' +
+        utmTable +
+        '<div class="an-grid"><div class="an-card"><h2>Устройства</h2>' + devices + '</div><div class="an-card"><h2>Города</h2>' + geo + '</div></div>';
+      wireChart(series, hasM);
+    }
+
+    async function loadAnalytics() {
+      elAnBody.innerHTML = '<div class="empty-state">Загружаем аналитику…</div>';
       try {
-        const res = await fetch('/admin/api/analytics?days=' + statsDays, { cache: 'no-store', headers: apiHeaders() });
+        const res = await fetch('/admin/api/analytics?days=' + anDays, { cache: 'no-store', headers: apiHeaders() });
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || 'HTTP ' + res.status);
-        renderStats(data);
+        renderAnalytics(data);
       } catch (e) {
-        elStatsBody.innerHTML = '<p class="stats-note">Не удалось загрузить статистику: ' + esc(e.message) + '</p>';
+        elAnBody.innerHTML = '<div class="empty-state">Не удалось загрузить аналитику: ' + esc(e.message) + '</div>';
       }
     }
+
+    function setPage(page) {
+      currentPage = page;
+      const isAn = page === 'analytics';
+      document.body.classList.toggle('page-analytics', isAn);
+      elAnPage.hidden = !isAn;
+      document.querySelector('.topbar .brand-title').textContent = isAn ? 'Аналитика' : 'Заявки';
+      document.getElementById('sideStatsBtn').classList.toggle('is-active', isAn);
+      document.getElementById('statsBtn').classList.toggle('is-active', isAn);
+      document.querySelectorAll('#bottomNav .nav-item').forEach((b) => {
+        const on = isAn ? b.dataset.page === 'analytics' : (!b.dataset.page && b.dataset.tab === activeTab);
+        if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      });
+      if (isAn) {
+        if (elDialog.open) elDialog.close();
+        loadAnalytics();
+      }
+      try { history.replaceState(null, '', isAn ? '#analytics' : location.pathname + location.search); } catch (e) {}
+      window.scrollTo(0, 0);
+    }
+
+    elAnPage.querySelectorAll('[data-days]').forEach((b) => {
+      b.addEventListener('click', () => {
+        anDays = Number(b.dataset.days);
+        elAnPage.querySelectorAll('[data-days]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        loadAnalytics();
+      });
+    });
 
     function openSheet(d) {
       tgApp?.HapticFeedback?.impactOccurred('light');
       d.showModal();
       tgApp?.BackButton?.show();
     }
-    document.getElementById('statsBtn').addEventListener('click', () => { openSheet(elStats); loadStats(); });
-    document.getElementById('sideStatsBtn').addEventListener('click', () => { openSheet(elStats); loadStats(); });
+    document.getElementById('statsBtn').addEventListener('click', () => setPage(currentPage === 'analytics' ? 'orders' : 'analytics'));
+    document.getElementById('sideStatsBtn').addEventListener('click', () => setPage('analytics'));
+    document.querySelector('#bottomNav [data-page="analytics"]').addEventListener('click', () => {
+      tgApp?.HapticFeedback?.impactOccurred('light');
+      setPage('analytics');
+    });
     document.getElementById('sideThemeBtn').addEventListener('click', () => document.getElementById('themeToggle').click());
     document.getElementById('sheetThemeBtn').addEventListener('click', () => document.getElementById('themeToggle').click());
 
@@ -2060,17 +2495,8 @@ export function renderAdminHtml(statuses, session) {
       if (ev.key === 'Escape' && elDialog.open && elDialog.classList.contains('is-docked') && !document.querySelector('dialog:modal')) elDialog.close();
     });
     document.getElementById('servicesBtn').addEventListener('click', () => openSheet(elServices));
-    elStats.querySelectorAll('[data-days]').forEach((b) => {
-      b.addEventListener('click', () => {
-        statsDays = Number(b.dataset.days);
-        elStats.querySelectorAll('[data-days]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-        loadStats();
-      });
-    });
-    for (const d of [elStats, elServices]) {
-      d.addEventListener('close', () => { if (!elDialog.open) tgApp?.BackButton?.hide(); });
-    }
-    tgApp?.BackButton?.onClick(() => { if (elStats.open) elStats.close(); if (elServices.open) elServices.close(); });
+    elServices.addEventListener('close', () => { if (!elDialog.open) tgApp?.BackButton?.hide(); });
+    tgApp?.BackButton?.onClick(() => { if (elServices.open) elServices.close(); });
 
     // Внешние ссылки в Telegram Mini App открываем через openLink, иначе они не открываются.
     if (tgApp && typeof tgApp.openLink === 'function') {
@@ -2084,6 +2510,7 @@ export function renderAdminHtml(statuses, session) {
 
     document.getElementById('refreshBtn').addEventListener('click', () => {
       tgApp?.HapticFeedback?.impactOccurred('light');
+      if (currentPage === 'analytics') loadAnalytics();
       loadOrders();
     });
 
@@ -2116,7 +2543,10 @@ export function renderAdminHtml(statuses, session) {
       tgApp?.BackButton?.hide();
     });
 
+    document.body.classList.toggle('view-kanban', viewMode === 'kanban');
+    document.querySelectorAll('.view-toggle [data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === viewMode)));
     loadOrders();
+    if (location.hash === '#analytics') setPage('analytics');
   </script>
 </body>
 </html>`;
