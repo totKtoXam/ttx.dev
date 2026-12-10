@@ -88,7 +88,6 @@ import * as THREE from 'three';
     drones: [
       { id: 'drone_left', price: 750 },
       { id: 'turret_right', price: 1200 },
-      { id: 'rear_turret', price: 900 },
     ],
     skins: [
       { id: 'matrix', price: 0, wire: 0x00ff76, hull: 0x05180d, laser: 0x00ff88, spark: 0x00ff76 },
@@ -131,16 +130,18 @@ import * as THREE from 'three';
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch {}
   }
 
-  /* ---------- Difficulty presets ---------- */
-  const DIFF_KEY = 'ttx_v3_matrix_diff';
-  const DIFFS = {
-    easy: { shields: 1, regen: 22, fighterAt: 32, capBase: -1, capMax: 2, pairWave: 99, fighterGap: 1.6, fTurn: 0.72, fFire: 1.9, fSpread: 0.06, boltSpeed: 70, spawn: 1.25, shower: 1.6, meteorGap: 1.7, assist: 1.5, invuln: 1.4 },
-    normal: { shields: 0, regen: 40, fighterAt: 18, capBase: 0, capMax: 4, pairWave: 4, fighterGap: 1.2, fTurn: 0.88, fFire: 1.3, fSpread: 0.03, boltSpeed: 80, spawn: 1.1, shower: 1.2, meteorGap: 1.25, assist: 1.2, invuln: 1.15 },
-    hard: { shields: 0, regen: 0, fighterAt: 10, capBase: 1, capMax: 6, pairWave: 3, fighterGap: 1, fTurn: 1, fFire: 1, fSpread: 0, boltSpeed: 90, spawn: 1, shower: 1, meteorGap: 1, assist: 1, invuln: 1 },
-  };
-  let diffId = (() => { try { return localStorage.getItem(DIFF_KEY) || 'easy'; } catch { return 'easy'; } })();
-  if (!DIFFS[diffId]) diffId = 'easy';
-  const D = () => DIFFS[diffId];
+  /* ---------- Difficulty grows on its own: gentle start, full pressure by wave 8 ---------- */
+  const DIFF_EASY = { regen: 22, fighterAt: 30, capBase: -1, capMax: 2, pairWave: 99, fighterGap: 1.6, fTurn: 0.72, fFire: 1.9, fSpread: 0.06, boltSpeed: 70, spawn: 1.25, shower: 1.6, meteorGap: 1.7, assist: 1.5, invuln: 1.4 };
+  const DIFF_HARD = { regen: 0, fighterAt: 30, capBase: 1, capMax: 6, pairWave: 3, fighterGap: 1, fTurn: 1, fFire: 1, fSpread: 0, boltSpeed: 90, spawn: 1, shower: 1, meteorGap: 1, assist: 1, invuln: 1 };
+  const diffNow = {};
+  function D() {
+    const t = clamp(((game.elapsed || 0) / 16) / 7, 0, 1);
+    for (const k in DIFF_EASY) diffNow[k] = DIFF_EASY[k] + (DIFF_HARD[k] - DIFF_EASY[k]) * t;
+    diffNow.regen = t < 1 ? DIFF_EASY.regen + 40 * t : 0;
+    diffNow.pairWave = t > 0.4 ? 3 : 99;
+    diffNow.shields = 0;
+    return diffNow;
+  }
 
   function getShipSpec() {
     return SHOP_CATALOG.ships.find((s) => s.id === profile.ship) || SHOP_CATALOG.ships[0];
@@ -303,7 +304,7 @@ import * as THREE from 'three';
   let shipGroup, shieldBubbleMesh, engineGlows = [];
   let droneLeftMesh = null, turretRightMesh = null, rearTurretMesh = null, rearCam = null;
   let starField, starGeo, snowField, snowGeo, skyGroup;
-  let cockpitGroup = null, cockpitScreen = null, cockpitTimer = 0;
+  let cockpitGroup = null, cockpitScreen = null, cockpitTimer = 0, rearFrame = null;
   const muzzles = [];
   const aimPoint = new THREE.Vector3(0, 0, -55);
   const upAxis = new THREE.Vector3(0, 0, -1);
@@ -339,6 +340,7 @@ import * as THREE from 'three';
   };
   const route = { gates: [], heading: new THREE.Vector3(0, 0, -1), last: new THREE.Vector3(), count: 0, passed: 0 };
   const _q = new THREE.Quaternion();
+  const _m4 = new THREE.Matrix4();
   const _v1 = new THREE.Vector3();
   const _v2 = new THREE.Vector3();
   const _v3 = new THREE.Vector3();
@@ -417,6 +419,8 @@ import * as THREE from 'three';
     showerTimer: 0,
     planetTimer: 0,
     fightersSeen: false,
+    tYaw: 0,
+    tPitch: 0,
     rearCd: 0,
   };
 
@@ -480,7 +484,10 @@ import * as THREE from 'three';
     rainCanvas.width = Math.floor(viewW * dpr);
     rainCanvas.height = Math.floor(viewH * dpr);
     rainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    rainCtx.fillStyle = '#010804';
+    const bg = rainCtx.createRadialGradient(viewW * 0.5, viewH * 0.45, 0, viewW * 0.5, viewH * 0.45, Math.max(viewW, viewH) * 0.75);
+    bg.addColorStop(0, '#04140c');
+    bg.addColorStop(1, '#010604');
+    rainCtx.fillStyle = bg;
     rainCtx.fillRect(0, 0, viewW, viewH);
 
     rainFontSize = viewW < 640 ? 13 : 15;
@@ -646,15 +653,25 @@ import * as THREE from 'three';
   }
 
   function hasRearTurret() {
-    return profile.owned.drones.includes('rear_turret');
+    return true;
   }
 
   // Direction the rear view / manual turret aims at (world space)
   const rearQ = new THREE.Quaternion();
   const rearDir = new THREE.Vector3();
+  const turretQ = new THREE.Quaternion();
   function updateRearAim() {
-    rearQ.copy(ship.quat).multiply(_q.setFromAxisAngle(AX_Y, Math.PI));
-    rearDir.set(0, 0, -1).applyQuaternion(rearQ);
+    if (!input.lookBack) {
+      game.tYaw *= 0.9;
+      game.tPitch *= 0.9;
+    }
+    // Camera: from the cockpit looking back, tilted down onto the hull, following the turret a little
+    rearQ.copy(ship.quat).multiply(_q.setFromAxisAngle(AX_Y, Math.PI + game.tYaw * 0.45))
+      .multiply(_q.setFromAxisAngle(AX_X, -0.24 + game.tPitch * 0.45));
+    // Turret aim
+    turretQ.copy(ship.quat).multiply(_q.setFromAxisAngle(AX_Y, Math.PI + game.tYaw)).multiply(_q.setFromAxisAngle(AX_X, game.tPitch));
+    rearDir.set(0, 0, -1).applyQuaternion(turretQ);
+    if (input.lookBack) aimTurretMesh(rearDir);
   }
 
   function aimTurretMesh(dir) {
@@ -664,8 +681,9 @@ import * as THREE from 'three';
   }
 
   function fireRearTurret(dir) {
-    const start = shipPoint(0, 0.38, 1.4);
     aimTurretMesh(dir);
+    shipGroup.updateMatrixWorld(true);
+    const start = rearTurretMesh ? rearTurretMesh.localToWorld(new THREE.Vector3(0, 0.1, 1.0)) : shipPoint(0, 0.38, 1.4);
     spawnLaserBolt(start, dir, 0xff7ad9, 1, 0.1, 150);
   }
 
@@ -673,6 +691,25 @@ import * as THREE from 'three';
     if (!hasRearTurret() || game.over) return;
     game.rearCd -= rawDt;
     if (game.rearCd > 0) return;
+    if (input.lookBack) {
+      // Manual: fire where the turret looks, with a soft lock
+      if (!(game.firing || game.spaceHeld)) return;
+      let best = null, bestA = 0.1;
+      for (const t of targets) {
+        _v1.copy(t.mesh.position).sub(ship.pos);
+        const d = _v1.length();
+        if (d > 140) continue;
+        const a = _v1.multiplyScalar(1 / d).angleTo(rearDir);
+        if (a < bestA) { bestA = a; best = t; }
+      }
+      const dir = best
+        ? _v2.copy(best.mesh.position).addScaledVector(best.vel || _v3.set(0, 0, 0), best.mesh.position.distanceTo(ship.pos) / 110).sub(ship.pos).normalize().clone()
+        : rearDir.clone();
+      fireRearTurret(dir);
+      game.rearCd = 0.15;
+      playSound('laser');
+      return;
+    }
     // Automatic: nearest threat behind
     let best = null, bestD = 120;
     for (const t of targets) {
@@ -793,6 +830,20 @@ import * as THREE from 'three';
     cg.visible = game.firstPerson;
     cockpitGroup = cg;
     camera.add(cg);
+
+    // Rear canopy frame for the turret view
+    if (rearFrame) camera.remove(rearFrame);
+    const rf = new THREE.Group();
+    const rz = -0.9;
+    rf.add(strut(new THREE.Vector3(-1.35, -0.75, rz), new THREE.Vector3(-0.6, 0.62, rz - 0.1), 0.06, frameMat));
+    rf.add(strut(new THREE.Vector3(1.35, -0.75, rz), new THREE.Vector3(0.6, 0.62, rz - 0.1), 0.06, frameMat));
+    rf.add(strut(new THREE.Vector3(-0.6, 0.62, rz - 0.1), new THREE.Vector3(0.6, 0.62, rz - 0.1), 0.06, frameMat));
+    rf.add(strut(new THREE.Vector3(-0.6, 0.6, rz - 0.07), new THREE.Vector3(0.6, 0.6, rz - 0.07), 0.012, glowMat));
+    rf.add(strut(new THREE.Vector3(-1.35, -0.75, rz + 0.03), new THREE.Vector3(-0.6, 0.62, rz - 0.07), 0.012, glowMat));
+    rf.add(strut(new THREE.Vector3(1.35, -0.75, rz + 0.03), new THREE.Vector3(0.6, 0.62, rz - 0.07), 0.012, glowMat));
+    rf.visible = false;
+    rearFrame = rf;
+    camera.add(rf);
   }
 
   function drawCockpitScreen() {
@@ -1685,11 +1736,6 @@ import * as THREE from 'three';
     else if (item.id === 'drone_left') body = `<ellipse cx="32" cy="32" rx="24" ry="9" fill="none" stroke="#00ff76" stroke-width="2.4"/>
       <path d="M32 12 L44 32 L32 52 L20 32 Z" fill="#05180d" stroke="#26ffd8" stroke-width="2.2" stroke-linejoin="round"/>
       <path d="M20 32 L44 32 M32 12 L32 52" stroke="#26ffd8" stroke-width="1.2" opacity=".7"/>`;
-    else if (item.id === 'rear_turret') body = `<path d="M10 22 L32 8 L54 22 L46 26 L32 18 L18 26 Z" fill="${h}" stroke="${w}" stroke-width="1.8" stroke-linejoin="round" opacity=".7"/>
-      <path d="M18 40 A14 14 0 0 1 46 40 Z" fill="#2a1030" stroke="#ff7ad9" stroke-width="2.2"/>
-      <rect x="29.5" y="40" width="5" height="18" rx="1.5" fill="#59636b" stroke="#ff7ad9" stroke-width="1.4"/>
-      <circle cx="32" cy="60" r="2.6" fill="#ff7ad9"/>
-      <path d="M22 50 L14 58 M42 50 L50 58" stroke="#ff7ad9" stroke-width="2" stroke-linecap="round" opacity=".7"/>`;
     else body = `<ellipse cx="32" cy="36" rx="24" ry="9" fill="none" stroke="#ffd24c" stroke-width="2.4"/>
       <rect x="20" y="24" width="24" height="20" rx="3" fill="#1d1606" stroke="#ffe066" stroke-width="2.2"/>
       <rect x="29" y="6" width="6" height="20" rx="1.5" fill="#1d1606" stroke="#ffe066" stroke-width="2"/>
@@ -2258,7 +2304,27 @@ import * as THREE from 'three';
 
     // 1) Aim direction: the mouse (or the touch stick) moves the aim, the camera follows it
     let yawIn = 0, pitchIn = 0;
-    if (input.locked) {
+    if (input.lookBack) {
+      // Turret mode: the mouse / stick moves only the turret, the autopilot follows the route
+      if (input.locked) {
+        game.tYaw = clamp(game.tYaw - input.mdx * MOUSE_SENS, -1.4, 1.4);
+        game.tPitch = clamp(game.tPitch - input.mdy * MOUSE_SENS, -0.35, 1.0);
+      } else if (input.stickId !== null) {
+        game.tYaw = clamp(game.tYaw - input.stickX * 1.6 * rawDt, -1.4, 1.4);
+        game.tPitch = clamp(game.tPitch - input.stickY * 1.2 * rawDt, -0.35, 1.0);
+      } else if (input.mouseIn && !isCoarse) {
+        game.tYaw = clamp(-((game.pointerX / Math.max(1, viewW)) * 2 - 1) * 1.3, -1.4, 1.4);
+        game.tPitch = clamp(-((game.pointerY / Math.max(1, viewH)) * 2 - 1) * 0.8 + 0.1, -0.35, 1.0);
+      }
+      const ng = route.gates.find((gt) => !gt.done);
+      _v1.copy(ng ? ng.pos : _v2.copy(ship.pos).addScaledVector(ship.fwd, 100)).sub(ship.pos).normalize();
+      _m4.lookAt(_v3.set(0, 0, 0), _v1, AX_Y);
+      _q.setFromRotationMatrix(_m4);
+      aimQ.slerp(_q, Math.min(1, rawDt * 2.2));
+    }
+    if (input.lookBack) {
+      // autopilot owns the aim
+    } else if (input.locked) {
       yawIn = -input.mdx * MOUSE_SENS;
       pitchIn = -input.mdy * MOUSE_SENS;
     } else if (input.stickId !== null) {
@@ -2333,9 +2399,9 @@ import * as THREE from 'three';
     camera.updateProjectionMatrix();
 
     if (input.lookBack) {
+      // Sitting in the cockpit, turned around: hull, engines and the turret below
       camera.quaternion.copy(rearQ);
-      if (game.firstPerson) shipPoint(shakeX * 0.25, 0.45 + shakeY * 0.25, 0.2, camera.position);
-      else camera.position.set(shakeX, 2.0 + shakeY, 8.2).applyQuaternion(rearQ).add(ship.pos);
+      shipPoint(shakeX * 0.2, 0.95 + shakeY * 0.2, -0.75, camera.position);
       camQ.copy(aimQ);
     } else if (game.firstPerson) {
       camera.quaternion.copy(ship.quat);
@@ -2349,6 +2415,7 @@ import * as THREE from 'three';
     skyGroup.position.copy(camera.position);
     if (cockpitGroup) {
       cockpitGroup.visible = game.firstPerson && !input.lookBack;
+      if (rearFrame) rearFrame.visible = input.lookBack;
       cockpitGroup.scale.x = clamp(camera.aspect / 1.7, 0.5, 1);
     }
   }
@@ -2429,7 +2496,6 @@ import * as THREE from 'three';
     game.timeScale += (targetScale - game.timeScale) * (1 - Math.exp(-9 * rawDt));
     const dt = rawDt * game.timeScale;
 
-    renderMatrixRain(game.timeScale);
     const spec = getShipSpec();
 
     if (!game.over) {
@@ -2462,7 +2528,7 @@ import * as THREE from 'three';
       updateRoute(rawDt);
       computeAimPoint();
 
-      shipGroup.visible = !game.firstPerson && (game.invuln <= 0 || Math.floor(now / 70) % 2 === 0);
+      shipGroup.visible = input.lookBack || (!game.firstPerson && (game.invuln <= 0 || Math.floor(now / 70) % 2 === 0));
       shipGroup.position.copy(ship.pos);
       shipGroup.quaternion.copy(ship.quat);
 
@@ -2499,7 +2565,7 @@ import * as THREE from 'three';
 
       // Firing
       game.fireCooldown = Math.max(0, game.fireCooldown - rawDt);
-      if ((game.firing || game.spaceHeld) && game.fireCooldown <= 0) {
+      if ((game.firing || game.spaceHeld) && !input.lookBack && game.fireCooldown <= 0) {
         firePlayerWeapons();
         game.fireCooldown = (game.overdrive > 0 ? 0.11 : 0.155) * spec.fireMult;
       }
@@ -2892,42 +2958,6 @@ import * as THREE from 'three';
   });
 
   /* ---------- Modals & Lifecycle ---------- */
-  function showDiffPicker() {
-    if (!hud.diff) {
-      const m = document.createElement('div');
-      m.className = 'mx-modal mx-diff';
-      m.innerHTML = `<div class="mx-gameover__box">
-        <p class="mx-gameover__tag">${T('diff.tag')}</p>
-        <h2>${T('diff.h')}</h2>
-        <div class="mx-diff__list">${['easy', 'normal', 'hard'].map((id) => `
-          <button type="button" class="mx-diff__opt" data-diff="${id}"><strong>${T('diff.' + id)}</strong><span>${T('diff.' + id + 'Desc')}</span></button>`).join('')}
-        </div>
-      </div>`;
-      m.addEventListener('click', (e) => {
-        const b = e.target.closest('[data-diff]');
-        if (!b) return;
-        chooseDiff(b.dataset.diff);
-      });
-      overlay.appendChild(m);
-      hud.diff = m;
-    }
-    hud.diff.querySelectorAll('[data-diff]').forEach((b) => b.classList.toggle('is-active', b.dataset.diff === diffId));
-    hud.diff.hidden = false;
-    paused = true;
-    releaseMouse();
-  }
-
-  function chooseDiff(id) {
-    if (!DIFFS[id]) return;
-    diffId = id;
-    try { localStorage.setItem(DIFF_KEY, id); } catch {}
-    hud.diff.hidden = true;
-    resetGame();
-    showToast(T('diff.' + id).toUpperCase());
-    lastFrame = performance.now();
-    grabMouse();
-  }
-
   function openMatrixGame() {
     initThree();
     overlay.hidden = false;
@@ -2941,7 +2971,6 @@ import * as THREE from 'three';
     running = true;
     lastFrame = performance.now();
     rafId = requestAnimationFrame(tick);
-    showDiffPicker();
     if (isCoarse) setTimeout(() => showToast(T('toast.touchHelp')), 1700);
   }
 
@@ -3060,12 +3089,6 @@ import * as THREE from 'three';
     if (!running) return;
     if (document.activeElement && document.activeElement.tagName === 'INPUT') {
       if (e.code === 'Escape') closeMatrixGame();
-      return;
-    }
-    if (hud.diff && !hud.diff.hidden) {
-      const pick = { Digit1: 'easy', Digit2: 'normal', Digit3: 'hard', Enter: diffId, Space: diffId }[e.code];
-      if (pick) { e.preventDefault(); chooseDiff(pick); }
-      else if (e.code === 'Escape') { e.preventDefault(); closeMatrixGame(); }
       return;
     }
     if (e.code === 'Escape') {
