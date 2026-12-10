@@ -16,7 +16,6 @@ export const UI = {
   ru: {
     home: 'Главная',
     services: 'Услуги',
-    more: 'Подробнее об услугах',
     included: 'Что входит',
     examples: 'Примеры задач',
     price: 'Цена и сроки',
@@ -40,7 +39,6 @@ export const UI = {
   kk: {
     home: 'Басты бет',
     services: 'Қызметтер',
-    more: 'Қызметтер туралы толығырақ',
     included: 'Не кіреді',
     examples: 'Тапсырма мысалдары',
     price: 'Баға мен мерзім',
@@ -64,7 +62,6 @@ export const UI = {
   en: {
     home: 'Home',
     services: 'Services',
-    more: 'More about our services',
     included: 'What is included',
     examples: 'Typical tasks',
     price: 'Price and timeline',

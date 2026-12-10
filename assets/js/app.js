@@ -303,6 +303,15 @@
   var DEV_ART = ['web', 'crm', 'integr', 'bot', 'mobile', 'ai', 'legacy'];
   var CONSULT_ART = ['consult', 'audit', 'spec', 'review'];
   var AFTER_ART = ['hours', 'support'];
+  // У каких карточек есть своя страница /services/<slug>: ссылка «Подробнее» внизу карточки.
+  var SVC_PAGE = { web: 'client-portal', crm: 'crm', integr: '1c-integration', bot: 'telegram-bot', mobile: 'mobile-app' };
+  var MORE_ARROW = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function svcMore(name, title) {
+    var slug = SVC_PAGE[name];
+    if (!slug) return '';
+    var q = LANG === 'ru' ? '' : '?lang=' + (LANG === 'kk' ? 'kz' : LANG);
+    return '<a class="svc__more" href="/services/' + slug + q + '">' + t('ui.services.more') + '<span class="vh">: ' + esc(title) + '</span>' + MORE_ARROW + '</a>';
+  }
 
   function art(name) {
     return '<svg class="svc__art" viewBox="0 0 64 48" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">' + ART[name] + '</g></svg>';
@@ -313,7 +322,7 @@
     if (cut > 0) { term = price.slice(cut + 2); term = term.charAt(0).toUpperCase() + term.slice(1); price = price.slice(0, cut); }
     return '<li class="svc__item">' + art(name) + '<h4>' + esc(title) + '</h4>' +
       (text ? '<p>' + esc(text) + '</p>' : '') +
-      (price ? '<p class="svc__price">' + esc(price) + (term ? '<span>' + esc(term) + '</span>' : '') + '</p>' : '') + '</li>';
+      (price ? '<p class="svc__price">' + esc(price) + (term ? '<span>' + esc(term) + '</span>' : '') + '</p>' : '') + svcMore(name, title) + '</li>';
   }
   function renderServices(cur) {
     var mini = D.complexity[0];

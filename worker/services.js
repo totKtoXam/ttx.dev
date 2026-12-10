@@ -31,17 +31,6 @@ function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-// Ссылки на страницы услуг для главной: воркер вставляет их в [data-seo-services].
-export function serviceLinksHtml(l) {
-  const code = l ? l.code : 'ru';
-  const q = l ? '?lang=' + l.url : '';
-  return SERVICES.map((s) => `<li><a href="${PATH}${s.slug}${q}">${esc(s[code].name)}</a></li>`).join('');
-}
-
-export function servicesTitle(l) {
-  return UI[l ? l.code : 'ru'].more;
-}
-
 export function handleService(request, env, url, svc) {
   const l = langFromQuery(url);
   const lang = l ? l.code : 'ru';
