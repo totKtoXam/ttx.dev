@@ -72,6 +72,7 @@
       g3: 'After launch',
       g3sub: 'Three months of&nbsp;warranty are included: we&nbsp;fix bugs for free. After that:',
       hand: 'can’t find your task? describe it in&nbsp;the request and we’ll work it out',
+      more: 'Learn more',
     },
     projects: {
       h: 'What have we&nbsp;built',

@@ -12,7 +12,7 @@
  * Тексты meta повторяют meta.* из assets/js/i18n/*.js: при правке там поправьте и здесь.
  */
 
-import { serviceLinksHtml, servicesTitle, serviceSlugs } from './services.js';
+import { serviceSlugs } from './services.js';
 import PRE_RU from './prerender/ru.json';
 import PRE_KK from './prerender/kk.json';
 import PRE_EN from './prerender/en.json';
@@ -132,8 +132,6 @@ export async function handleHome(request, env, url) {
   let rw = new HTMLRewriter()
     .on('link[rel="canonical"]', setHref(canonical))
     .on('meta[property="og:url"]', setContent(canonical))
-    .on('[data-seo-services]', html(serviceLinksHtml(l)))
-    .on('[data-seo-services-title]', html(servicesTitle(l)))
     .on('[data-render]', {
       element(el) {
         const v = pre.render[el.getAttribute('data-render')];
