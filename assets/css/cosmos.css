@@ -2197,7 +2197,8 @@ body.egg-debug *:hover { outline: 2px solid #FFD65C !important; background-color
 .egg-fireworks { position: fixed; inset: 0; z-index: 126; pointer-events: none; }
 .egg-countdown {
   position: fixed; left: 50%; top: 50%; z-index: 127; transform: translate(-50%, -50%); padding: 22px 44px 26px; border-radius: 26px;
-  background: radial-gradient(130% 120% at 50% 0%, rgba(150, 20, 40, .55), rgba(14, 24, 20, .94) 70%);
+  background: radial-gradient(130% 120% at 50% 0%, rgba(122, 18, 34, .97), rgba(14, 24, 20, .97) 70%);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   border: 1px solid rgba(232, 201, 109, .6); color: #FFF8E7; text-align: center; pointer-events: none;
   box-shadow: 0 0 0 4px rgba(20, 90, 50, .35), 0 0 50px -10px rgba(255, 200, 90, .45), 0 30px 60px -20px rgba(0, 0, 0, .7);
   animation: egg-in .35s ease-out both;
@@ -2211,7 +2212,7 @@ body.egg-debug *:hover { outline: 2px solid #FFD65C !important; background-color
 .egg-countdown strong { display: block; font-size: clamp(3.4rem, 14vw, 7rem); line-height: 1.05; font-variant-numeric: tabular-nums; text-shadow: 0 0 24px rgba(255, 210, 120, .55); }
 .egg-countdown strong.is-tick { animation: egg-tick .9s ease-out; }
 @keyframes egg-tick { 0% { transform: scale(1.45); color: #FFD76A; } 100% { transform: scale(1); } }
-.egg-countdown.is-happy { padding: 26px 38px 30px; }
+.egg-countdown.is-happy { padding: 26px 38px 30px; background: radial-gradient(130% 120% at 50% 0%, rgba(122, 18, 34, .7), rgba(14, 24, 20, .6) 70%); }
 .egg-countdown.is-happy strong { font-size: clamp(2rem, 7vw, 3.6rem); text-shadow: none; animation: egg-pop .7s cubic-bezier(.2, 1.6, .4, 1) both; }
 .egg-countdown.is-leaving { opacity: 0; transition: opacity .6s; }
 @keyframes egg-pop { from { transform: scale(.4); opacity: 0; } }
@@ -2223,6 +2224,9 @@ body.egg-debug *:hover { outline: 2px solid #FFD65C !important; background-color
 }
 .egg-countdown.is-happy strong.egg-gold { animation: egg-pop .7s cubic-bezier(.2, 1.6, .4, 1) both, egg-shine 4s linear infinite; }
 .egg-countdown small.egg-countdown__sub { margin: 10px auto 0; max-width: 22em; letter-spacing: 0; text-transform: none; font-weight: 500; font-size: .9rem; color: rgba(255, 248, 231, .8); }
+.egg-soon { pointer-events: auto; cursor: pointer; }
+.egg-soon strong { font-size: clamp(1.8rem, 6vw, 3rem); text-shadow: none; animation: egg-pop .6s cubic-bezier(.2, 1.6, .4, 1) both, egg-shine 4s linear infinite; }
+.egg-soon__time { display: block; margin-top: 10px; font-size: clamp(1.6rem, 5vw, 2.4rem); font-weight: 600; font-variant-numeric: tabular-nums; white-space: pre; color: #FFF8E7; }
 .egg-countdown__deco { display: block; margin-top: 10px; font-size: 1.4rem; letter-spacing: .5em; }
 @keyframes egg-shine { to { background-position: -250% 0; } }
 

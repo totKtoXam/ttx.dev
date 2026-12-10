@@ -46,8 +46,8 @@
       units: ['д', 'ч', 'мин', 'с'],
       timerHappy: 'С Новым {y} годом!',
       happy: 'С Новым {y} годом!',
-      rehearsal: 'Это репетиция 🎄',
-      rehearsalSub: 'Настоящий салют здесь же, 31 декабря в 00:00 по вашему времени',
+      soon: 'С наступающим {y} годом!',
+      soonSub: 'Дождитесь полуночи на этой странице: в 00:00 по вашему времени здесь будет сюрприз 🎆',
       termTitle: 'ttx@ttxdev.kz: ~',
       termHello: 'Терминал ttx.dev. Введите help, чтобы увидеть команды.',
       termPh: 'команда…',
@@ -112,8 +112,8 @@
       units: ['к', 'сағ', 'мин', 'с'],
       timerHappy: '{y} Жаңа жылыңызбен!',
       happy: '{y} Жаңа жылыңызбен!',
-      rehearsal: 'Бұл дайындық 🎄',
-      rehearsalSub: 'Нағыз салют осында, 31 желтоқсанда сіздің уақытыңызбен 00:00-де',
+      soon: 'Келе жатқан {y} жылыңызбен!',
+      soonSub: 'Түн ортасын осы бетте күтіңіз: сіздің уақытыңызбен 00:00-де мұнда тосынсый болады 🎆',
       termTitle: 'ttx@ttxdev.kz: ~',
       termHello: 'ttx.dev терминалы. Командаларды көру үшін help жазыңыз.',
       termPh: 'команда…',
@@ -178,8 +178,8 @@
       units: ['d', 'h', 'm', 's'],
       timerHappy: 'Happy New Year {y}!',
       happy: 'Happy New Year {y}!',
-      rehearsal: 'Just a rehearsal 🎄',
-      rehearsalSub: 'The real fireworks are right here on Dec 31 at 00:00 your time',
+      soon: 'Happy upcoming {y}!',
+      soonSub: 'Wait for midnight on this page: at 00:00 your time there will be a surprise here 🎆',
       termTitle: 'ttx@ttxdev.kz: ~',
       termHello: 'ttx.dev terminal. Type help to see the commands.',
       termPh: 'command…',
@@ -600,7 +600,7 @@
   }
   function nextYear() { var n = new Date(); return n.getFullYear() + 1; }
   var cd;
-  function startCountdown(target, year, rehearsal) {
+  function startCountdown(target, year) {
     if (cd) return;
     year = year || new Date(target).getFullYear();
     mark('midnight');
@@ -620,13 +620,6 @@
         return;
       }
       cd.classList.add('is-happy');
-      if (rehearsal) {
-        cd.innerHTML = '<strong class="egg-gold">' + esc(T.rehearsal) + '</strong><small class="egg-countdown__sub">' + esc(T.rehearsalSub) + '</small>';
-        fireworks(6000, true);
-        setTimeout(function () { cd.classList.add('is-leaving'); }, 6000);
-        setTimeout(function () { cd.remove(); cd = null; }, 6600);
-        return;
-      }
       cd.innerHTML = '<strong class="egg-gold">' + esc(fmt(T.happy, { y: year })) + '</strong><span class="egg-countdown__deco" aria-hidden="true">🎄🎁✨</span>';
       fireworks(20000, true);
       setTimeout(function () { cd.classList.add('is-leaving'); }, 19000);
@@ -679,10 +672,46 @@
     }
     tick();
     box.addEventListener('click', function () {
-      // клик по таймеру до Нового года: короткая репетиция салюта, без поздравления
-      if (new Date().getMonth() === 11) startCountdown(Date.now() + 5000, nextYear(), true);
+      // клик по таймеру до Нового года: «С наступающим» и отсчёт до полуночи
+      if (new Date().getMonth() === 11) showSoon();
     });
   })();
+
+  // «С наступающим»: живой отсчёт до полуночи, без салюта, чтобы было ради чего дождаться
+  var soonBox = null;
+  function showSoon() {
+    if (soonBox || cd) return;
+    mark('midnight');
+    var y = nextYear();
+    var target = new Date(y, 0, 1, 0, 0, 0);
+    soonBox = el('div', 'egg-countdown egg-soon', '<strong class="egg-gold"></strong><span class="egg-soon__time"></span><small class="egg-countdown__sub"></small>');
+    soonBox.querySelector('strong').textContent = fmt(T.soon, { y: y });
+    soonBox.querySelector('small').textContent = T.soonSub;
+    document.body.appendChild(soonBox);
+    var time = soonBox.querySelector('.egg-soon__time');
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    var timer = 0;
+    function close() {
+      if (!soonBox) return;
+      clearTimeout(timer);
+      var b = soonBox; soonBox = null;
+      b.classList.add('is-leaving');
+      setTimeout(function () { b.remove(); }, 600);
+      document.removeEventListener('click', onDoc, true);
+      document.removeEventListener('keydown', onKey);
+    }
+    function onDoc() { close(); }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    (function tick() {
+      if (!soonBox) return;
+      var left = Math.max(0, Math.floor((target - Date.now()) / 1000));
+      var d = Math.floor(left / 86400);
+      time.textContent = d + ' ' + T.units[0] + '  ' + pad(Math.floor(left / 3600) % 24) + ':' + pad(Math.floor(left / 60) % 60) + ':' + pad(left % 60);
+      timer = setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+    })();
+    setTimeout(function () { document.addEventListener('click', onDoc, true); document.addEventListener('keydown', onKey); }, 0);
+    setTimeout(close, 9000);
+  }
 
   /* ---------- салют (холст живёт только пока идёт салют) ---------- */
   function fireworks(ms, grand) {
