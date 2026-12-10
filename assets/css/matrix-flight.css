@@ -233,3 +233,147 @@
     display: none;
   }
 }
+
+/* Radar */
+.mx-radar {
+  position: absolute;
+  right: 16px;
+  bottom: 54px;
+  z-index: 6;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  box-shadow: 0 0 18px -6px rgba(0, 255, 118, 0.6);
+  pointer-events: none;
+}
+
+/* Where the hit came from */
+.mx-dmg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 5;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.mx-dmg i {
+  position: absolute;
+  left: -90px;
+  top: -130px;
+  width: 180px;
+  height: 260px;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+
+.mx-dmg i::before {
+  content: '';
+  position: absolute;
+  left: 30px;
+  right: 30px;
+  top: 0;
+  height: 26px;
+  border-top: 6px solid #FF3B3B;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  filter: drop-shadow(0 0 10px rgba(255, 59, 59, 0.95));
+  animation: mx-dmg-fade 1.3s ease-out forwards;
+}
+
+@keyframes mx-dmg-fade {
+  0% { opacity: 1; transform: translateY(-8px); }
+  100% { opacity: 0; transform: translateY(6px); }
+}
+
+.mx-hitflash {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: inset 0 0 120px 30px rgba(255, 40, 40, 0.75);
+}
+
+.mx-hitflash.is-on {
+  animation: mx-hitflash 0.6s ease-out;
+}
+
+@keyframes mx-hitflash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Hit / kill markers on the gun reticle */
+.mx-crosshair.is-hit::before,
+.mx-crosshair.is-kill::before,
+.mx-crosshair.is-hit::after,
+.mx-crosshair.is-kill::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 2px;
+  margin: -1px 0 0 -13px;
+  background: #FFFFFF;
+  transform: rotate(45deg);
+  box-shadow: 0 0 6px #FFFFFF;
+}
+
+.mx-crosshair.is-hit::after,
+.mx-crosshair.is-kill::after {
+  transform: rotate(-45deg);
+}
+
+.mx-crosshair.is-kill::before,
+.mx-crosshair.is-kill::after {
+  width: 38px;
+  margin-left: -19px;
+  background: #FF4D6D;
+  box-shadow: 0 0 10px #FF4D6D;
+}
+
+/* Missile lock */
+.mx-mlock {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border: 2px dashed #FFB347;
+  border-radius: 6px;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  box-shadow: 0 0 12px rgba(255, 179, 71, 0.6);
+}
+
+.mx-mlock b {
+  position: absolute;
+  left: 50%;
+  top: -18px;
+  transform: translateX(-50%);
+  font: 700 0.62rem/1 ui-monospace, Consolas, monospace;
+  letter-spacing: 0.12em;
+  color: #FFB347;
+}
+
+.mx-mlock[hidden] {
+  display: none;
+}
+
+.touch-btn--amber {
+  border-color: rgba(255, 179, 71, 0.55);
+  color: #FFD59A;
+}
+
+@media (max-width: 860px), (pointer: coarse) {
+  .mx-radar {
+    right: 10px;
+    bottom: 84px;
+    width: 104px;
+    height: 104px;
+  }
+}
