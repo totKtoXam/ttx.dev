@@ -2227,3 +2227,22 @@ body.is-matrix-active .egg-dock {
     width: 60px;
   }
 }
+
+.er-skip {
+  position: absolute;
+  right: 14px;
+  top: max(10px, env(safe-area-inset-top));
+  z-index: 7;
+  display: none;
+}
+
+.er-overlay.is-comic .er-skip {
+  display: block;
+}
+
+.er-overlay.is-comic .mx-hud,
+.er-overlay.is-comic .touch-pad,
+.er-overlay.is-comic .mx-hint,
+.er-overlay.is-comic .mx-toast {
+  display: none;
+}

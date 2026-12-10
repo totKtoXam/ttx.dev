@@ -18,7 +18,7 @@
       launchAria: 'Запустить игру «Операция: Релиз 2027»',
       title: 'Операция: Релиз 2027',
       introTag: '> 31.12 · 23:00 · PROD FREEZE',
-      story: 'Дед Мороз дописал релиз 2027 года, а выкатывать его некому: вся команда режет оливье. Донеси коробку с релизом до стартовой площадки, пока куранты не пробили полночь.',
+      story: 'Эльфы северного офиса уверены, что Санта Клауса не существует, а задачи им шлёт скрипт. Младший эльф решил проверить это до полуночи. С собой у него странная коробка с запиской «Тому, кто поверит. Внутри Ctrl+Z».',
       rules: [
         ['← → / A D', 'бег, <b>↑ / W / Пробел</b>: прыжок, <b>↓ + прыжок</b>: спрыгнуть с платформы'],
         ['Z / Ctrl+Z', 'откат времени. Мир отматывается назад до 4 секунд, а дедлайн нет'],
@@ -35,7 +35,7 @@
       levels: [
         { name: 'Бэклог', sub: 'Крыши ночного города. Баги ползут из старых задач' },
         { name: 'Серверная', sub: 'Стойки, лифты и мерж-конфликты, которые мигают в такт' },
-        { name: 'Орбита', sub: 'Почти невесомость. В конце ждёт Легаси-Монолит' },
+        { name: 'Орбита', sub: 'Почти невесомость. Где-то здесь прячут Санту' },
       ],
       tFeat: 'Фича +100', tBug: 'Баг раздавлен +250', tCoffee: 'Кофе: откат заряжен', tCommit: 'Коммит сохранён',
       tDead: 'Прод упал! Держи Z, чтобы откатиться', tDeadTouch: 'Прод упал! Держи ↺, чтобы откатиться',
@@ -43,8 +43,8 @@
       tBoss: 'Легаси-Монолит! Прыгай на крышку, пока он оглушён',
       tBossHit: 'Монолит треснул!', tBossDown: 'Монолит повержен! Ракета готова',
       tLocked: 'Сначала разберись с Монолитом', tClear: 'Смёрджено! +1000', tLate: 'До полуночи 5 минут!',
-      winTag: '> DEPLOY OK · 00:00', winTitle: 'Релиз 2027 выкачен!', winSub: 'С Новым годом! Прод стоит, команда доедает оливье.',
-      lateTag: '> DEADLINE MISSED', lateTitle: 'Релиз переносится на 2028', lateSub: 'Куранты пробили раньше, чем ты добежал. Бывает и у лучших.',
+      winTag: '> DEPLOY OK · 00:00', winTitle: 'Санта существует!', winSub: 'Санта Клаус найден, а 2027-й доставлен ровно в полночь. С Новым годом!',
+      lateTag: '> DEADLINE MISSED', lateTitle: 'Полночь наступила без Санты', lateSub: 'Куранты пробили раньше, чем ты его нашёл. Эльфы так и не поверили. Попробуй ещё раз.',
       lostTag: '> OUT OF HOTFIXES', lostTitle: 'Прод лежит', lostSub: 'Хотфиксы кончились. Попробуй ещё раз и не забывай про откат.',
       fScore: 'Счёт', fFeats: 'Фичи', fBugs: 'Багов',
       nickPh: 'Имя эльфа', save: 'В рейтинг', saving: 'Сохраняем…', saved: 'Записано! Место #', saveLocal: 'Сервер недоступен, сохранили на этом устройстве', saveErr: 'Не удалось сохранить',
@@ -53,13 +53,43 @@
       again: 'Ещё раз', back: 'На сайт', close: 'Закрыть',
       hint: '←/→ бег · ↑/Пробел прыжок · Z откат · Esc пауза',
       locale: 'ru-RU',
+      skip: 'Пропустить', next: 'Пробел или тап: дальше',
+      ticket: ['FROM: s.claus@north.pole', 'SENT: 31.12 23:00', 'TASK: доставить 2027', 'STATUS: ждёт эльфа'],
+      tag: 'Тому, кто поверит. Внутри Ctrl+Z',
+      comic: {
+        intro: [
+          { cap: 'Северный офис эльфов. 31 декабря, 23:00', b: ['Санта Клаус? Его не существует. Тикеты шлёт скрипт.', 'Ага. И подарки сами себя упаковывают.'] },
+          { b: ['А если он всё-таки настоящий?'] },
+          { cap: 'На столе у младшего эльфа лежала коробка', b: [] },
+          { b: ['Найду его до полуночи!', 'Удачи, романтик.'] },
+        ],
+        l1: [
+          { b: ['Следы 46-го размера. Скрипты так не топчут.'] },
+          { b: ['Не ищи его! Тут только мы и бэклог.'] },
+          { cap: 'Следы вели в серверную', b: [] },
+        ],
+        l2: [
+          { b: ['Он вошёл в систему в 2009-м… и так и не вышел?'] },
+          { b: ['Это точно лифт, а не баг?'] },
+          { cap: 'Прод оказался на орбите', b: ['Санты нет. Есть я. Я развожу подарки с 2009-го. Без ошибок. Без чудес.'] },
+        ],
+        boss: [
+          { b: ['Эльфы в него не верят. Значит, его нет.'] },
+          { b: ['А я верю. Отпусти его.'], foot: 'Прыгай на крышку, когда Монолит оглушён' },
+        ],
+        end: [
+          { b: ['Наконец-то! Я не мог выйти из vim с 2009-го.'] },
+          { b: ['До полуночи тридцать секунд. Держись, коллега!'] },
+          { cap: '00:00. С Новым годом!', b: ['…Он существует.'] },
+        ],
+      },
     },
     kk: {
       launch: 'Релиз 2027',
       launchAria: '«Операция: Релиз 2027» ойынын бастау',
       title: 'Операция: Релиз 2027',
       introTag: '> 31.12 · 23:00 · PROD FREEZE',
-      story: 'Аяз Ата 2027 жылғы релизді жазып бітірді, бірақ оны шығаратын ешкім жоқ: бүкіл команда оливье турап жатыр. Куранттар түн ортасын соққанша релиз салынған қорапты ұшыру алаңына жеткіз.',
+      story: 'Солтүстік кеңседегі эльфтер Санта Клаус жоқ, ал тапсырмаларды скрипт жібереді деп сенеді. Кіші эльф мұны түн ортасына дейін тексеруді ұйғарды. Қасында «Сенген адамға. Ішінде Ctrl+Z» деген жазбасы бар оғаш қорап.',
       rules: [
         ['← → / A D', 'жүгіру, <b>↑ / W / Бос орын</b>: секіру, <b>↓ + секіру</b>: платформадан түсу'],
         ['Z / Ctrl+Z', 'уақытты кері айналдыру. Әлем 4 секундқа дейін артқа оралады, дедлайн оралмайды'],
@@ -76,7 +106,7 @@
       levels: [
         { name: 'Бэклог', sub: 'Түнгі қаланың шатырлары. Бағтар ескі тапсырмалардан шығып келеді' },
         { name: 'Серверлік', sub: 'Сөрелер, лифттер және ырғақпен жыпылықтайтын мерж-қақтығыстар' },
-        { name: 'Орбита', sub: 'Салмақсыздыққа жақын. Соңында Легаси-Монолит күтіп тұр' },
+        { name: 'Орбита', sub: 'Салмақсыздыққа жақын. Сантаны осы жерде жасырып жүр' },
       ],
       tFeat: 'Фича +100', tBug: 'Баг жойылды +250', tCoffee: 'Кофе: кері айналдыру толды', tCommit: 'Коммит сақталды',
       tDead: 'Прод құлады! Кері айналдыру үшін Z басып тұр', tDeadTouch: 'Прод құлады! ↺ басып тұр',
@@ -84,8 +114,8 @@
       tBoss: 'Легаси-Монолит! Ол есеңгіреп тұрғанда қақпағына секір',
       tBossHit: 'Монолит жарылды!', tBossDown: 'Монолит жеңілді! Зымыран дайын',
       tLocked: 'Алдымен Монолитті жең', tClear: 'Мёрдж жасалды! +1000', tLate: 'Түн ортасына 5 минут қалды!',
-      winTag: '> DEPLOY OK · 00:00', winTitle: 'Релиз 2027 шықты!', winSub: 'Жаңа жылыңыз құтты болсын! Прод жұмыс істеп тұр, команда оливьесін жеп жатыр.',
-      lateTag: '> DEADLINE MISSED', lateTitle: 'Релиз 2028 жылға шегерілді', lateSub: 'Куранттар сен жеткенше соғып үлгерді. Бұл ең мықтыларда да болады.',
+      winTag: '> DEPLOY OK · 00:00', winTitle: 'Санта бар екен!', winSub: 'Санта Клаус табылды, ал 2027 дәл түн ортасында жеткізілді. Жаңа жылыңыз құтты болсын!',
+      lateTag: '> DEADLINE MISSED', lateTitle: 'Түн ортасы Сантасыз келді', lateSub: 'Куранттар сен оны тапқанша соғып үлгерді. Эльфтер сенбей қалды. Тағы байқап көр.',
       lostTag: '> OUT OF HOTFIXES', lostTitle: 'Прод құлап жатыр', lostSub: 'Хотфикстер бітті. Тағы байқап көр және кері айналдыруды ұмытпа.',
       fScore: 'Ұпай', fFeats: 'Фичалар', fBugs: 'Бағтар',
       nickPh: 'Эльфтің аты', save: 'Рейтингке', saving: 'Сақтап жатырмыз…', saved: 'Жазылды! Орын #', saveLocal: 'Сервер қолжетімсіз, осы құрылғыда сақталды', saveErr: 'Сақтау мүмкін болмады',
@@ -94,13 +124,43 @@
       again: 'Тағы бір рет', back: 'Сайтқа', close: 'Жабу',
       hint: '←/→ жүгіру · ↑/Бос орын секіру · Z кері · Esc үзіліс',
       locale: 'kk-KZ',
+      skip: 'Өткізіп жіберу', next: 'Бос орын немесе түрту: әрі қарай',
+      ticket: ['FROM: s.claus@north.pole', 'SENT: 31.12 23:00', 'TASK: 2027-ні жеткізу', 'STATUS: эльфті күтуде'],
+      tag: 'Сенген адамға. Ішінде Ctrl+Z',
+      comic: {
+        intro: [
+          { cap: 'Эльфтердің солтүстік кеңсесі. 31 желтоқсан, 23:00', b: ['Санта Клаус па? Ол жоқ. Тикеттерді скрипт жібереді.', 'Иә. Сыйлықтар да өздерін өздері орайды.'] },
+          { b: ['Ал егер ол шынымен бар болса ше?'] },
+          { cap: 'Кіші эльфтің үстелінде бір қорап жатты', b: [] },
+          { b: ['Түн ортасына дейін оны табамын!', 'Сәттілік, романтик.'] },
+        ],
+        l1: [
+          { b: ['46-размерлі із. Скрипттер бұлай басып жүрмейді.'] },
+          { b: ['Оны іздеме! Мұнда тек біз және бэклог.'] },
+          { cap: 'Іздер серверлікке апарды', b: [] },
+        ],
+        l2: [
+          { b: ['Ол 2009 жылы жүйеге кірді… және шықпай қалды ма?'] },
+          { b: ['Бұл шынымен лифт пе, әлде баг па?'] },
+          { cap: 'Прод орбитада болып шықты', b: ['Санта жоқ. Мен бармын. 2009 жылдан бері сыйлықтарды мен таратамын. Қатесіз. Ғажайыпсыз.'] },
+        ],
+        boss: [
+          { b: ['Эльфтер оған сенбейді. Демек, ол жоқ.'] },
+          { b: ['Ал мен сенемін. Оны босат.'], foot: 'Монолит есеңгіреп тұрғанда қақпағына секір' },
+        ],
+        end: [
+          { b: ['Ақыры! Мен 2009 жылдан бері vim-нен шыға алмадым.'] },
+          { b: ['Түн ортасына отыз секунд қалды. Мықты бол, әріптес!'] },
+          { cap: '00:00. Жаңа жылыңыз құтты болсын!', b: ['…Ол бар екен.'] },
+        ],
+      },
     },
     en: {
       launch: 'Release 2027',
       launchAria: 'Play “Operation: Release 2027”',
       title: 'Operation: Release 2027',
       introTag: '> 31.12 · 23:00 · PROD FREEZE',
-      story: 'Grandfather Frost has finished the 2027 release, but nobody is around to ship it: the whole team is busy chopping salad. Carry the release box to the launch pad before the clock strikes midnight.',
+      story: 'The elves of the North Office are sure Santa Claus does not exist and their tasks come from a script. One junior elf decides to check before midnight, carrying a strange box with a note: “For the one who believes. Ctrl+Z inside.”',
       rules: [
         ['← → / A D', 'run, <b>↑ / W / Space</b>: jump, <b>↓ + jump</b>: drop through a platform'],
         ['Z / Ctrl+Z', 'rewind time. The world rolls back up to 4 seconds, the deadline does not'],
@@ -117,7 +177,7 @@
       levels: [
         { name: 'Backlog', sub: 'City rooftops at night. Bugs crawl out of old tickets' },
         { name: 'Server room', sub: 'Racks, lifts and merge conflicts that blink to the beat' },
-        { name: 'Orbit', sub: 'Almost zero gravity. The Legacy Monolith waits at the end' },
+        { name: 'Orbit', sub: 'Almost zero gravity. Somewhere up here they hide Santa' },
       ],
       tFeat: 'Feature +100', tBug: 'Bug squashed +250', tCoffee: 'Coffee: rewind recharged', tCommit: 'Commit saved',
       tDead: 'Prod is down! Hold Z to rewind', tDeadTouch: 'Prod is down! Hold ↺ to rewind',
@@ -125,8 +185,8 @@
       tBoss: 'Legacy Monolith! Jump on its lid while it is stunned',
       tBossHit: 'The Monolith cracked!', tBossDown: 'Monolith defeated! The rocket is ready',
       tLocked: 'Deal with the Monolith first', tClear: 'Merged! +1000', tLate: '5 minutes to midnight!',
-      winTag: '> DEPLOY OK · 00:00', winTitle: 'Release 2027 shipped!', winSub: 'Happy New Year! Prod is up and the team is finishing the salad.',
-      lateTag: '> DEADLINE MISSED', lateTitle: 'Release moved to 2028', lateSub: 'The clock struck midnight before you made it. Happens to the best of us.',
+      winTag: '> DEPLOY OK · 00:00', winTitle: 'Santa is real!', winSub: 'Santa Claus found, and 2027 delivered right at midnight. Happy New Year!',
+      lateTag: '> DEADLINE MISSED', lateTitle: 'Midnight came without Santa', lateSub: 'The clock struck before you found him. The elves still do not believe. Try again.',
       lostTag: '> OUT OF HOTFIXES', lostTitle: 'Prod is down', lostSub: 'No hotfixes left. Try again and remember the rewind.',
       fScore: 'Score', fFeats: 'Features', fBugs: 'Bugs',
       nickPh: 'Elf name', save: 'Submit', saving: 'Saving…', saved: 'Saved! Rank #', saveLocal: 'Server unavailable, saved on this device', saveErr: 'Could not save',
@@ -135,6 +195,36 @@
       again: 'Play again', back: 'Back to site', close: 'Close',
       hint: '←/→ run · ↑/Space jump · Z rewind · Esc pause',
       locale: 'en-US',
+      skip: 'Skip', next: 'Space or tap: next',
+      ticket: ['FROM: s.claus@north.pole', 'SENT: 31.12 23:00', 'TASK: deliver 2027', 'STATUS: waiting for an elf'],
+      tag: 'For the one who believes. Ctrl+Z inside',
+      comic: {
+        intro: [
+          { cap: 'The elves’ North Office. December 31, 23:00', b: ['Santa Claus? He doesn’t exist. A script sends the tickets.', 'Sure. And the gifts wrap themselves.'] },
+          { b: ['What if he’s real after all?'] },
+          { cap: 'A box was waiting on the junior elf’s desk', b: [] },
+          { b: ['I’ll find him before midnight!', 'Good luck, dreamer.'] },
+        ],
+        l1: [
+          { b: ['Size 15 boots. Scripts don’t leave footprints.'] },
+          { b: ['Stop looking! There’s only us and the backlog.'] },
+          { cap: 'The footprints led to the server room', b: [] },
+        ],
+        l2: [
+          { b: ['He logged in back in 2009… and never logged out?'] },
+          { b: ['Is this really a lift and not a bug?'] },
+          { cap: 'Prod turned out to be in orbit', b: ['There is no Santa. There is me. I’ve delivered the gifts since 2009. No errors. No miracles.'] },
+        ],
+        boss: [
+          { b: ['The elves don’t believe in him. So he doesn’t exist.'] },
+          { b: ['I do. Let him go.'], foot: 'Jump on the lid while the Monolith is stunned' },
+        ],
+        end: [
+          { b: ['Finally! I’ve been stuck in vim since 2009.'] },
+          { b: ['Thirty seconds to midnight. Hold on, colleague!'] },
+          { cap: '00:00. Happy New Year!', b: ['…He’s real.'] },
+        ],
+      },
     },
   };
   const LANG = I18N[window.TTX_LANG] ? window.TTX_LANG : 'ru';
@@ -338,6 +428,7 @@
       </div>
     </header>
     <div class="mx-toast" id="erToast" aria-live="polite"></div>
+    <button type="button" class="mx-btn er-skip" id="erSkipBtn">${T.skip} ›</button>
     <div class="mx-hint mx-hint--desk">${T.hint}</div>
     <div class="touch-pad er-touch">
       <div class="touch-pad__left">
@@ -799,7 +890,7 @@
     if (!bo.active) {
       if (p.x > bo.x - 12 * TS) {
         bo.active = 1;
-        if (!bossAnnounced) { bossAnnounced = true; toast(T.tBoss, 2600); SFX.boss(); }
+        if (!bossAnnounced) { bossAnnounced = true; SFX.boss(); playComic('boss', () => { mode = 'play'; }); }
       } else return;
     }
     bo.tm -= dt;
@@ -937,10 +1028,9 @@
     lateWarned = false;
     result = null;
     loadLevel(0, { score: 0, feats: 0, bugs: 0 });
-    mode = 'card';
-    modeT = 2.4;
     audio();
     musicStart(0);
+    playComic('intro', () => { mode = 'card'; modeT = 2.4; });
   }
 
   function levelClear() {
@@ -1012,8 +1102,9 @@
     if (shake > 0) shake = Math.max(0, shake - dt);
     stepParticles(dt);
 
+    if (mode === 'comic') { if (comic) comic.t += dt; return; }
     if (mode === 'card') { modeT -= dt; if (modeT <= 0) mode = 'play'; return; }
-    if (mode === 'clear') { modeT -= dt; if (modeT <= 0) nextLevel(); return; }
+    if (mode === 'clear') { modeT -= dt; if (modeT <= 0) playComic(levelIdx === 0 ? 'l1' : 'l2', nextLevel); return; }
     if (mode === 'launch') { stepLaunch(dt); return; }
     if (mode !== 'play' && mode !== 'dying') return;
 
@@ -1063,7 +1154,7 @@
       burst(fx, fy, 46, cols, 260, 1.5, 120);
       SFX.pop();
     }
-    if (modeT > 6.2) endGame('win');
+    if (modeT > 6.2) playComic('end', () => endGame('win'));
   }
   const rocketY = () => (mode === 'launch' ? -0.5 * 220 * Math.max(0, modeT - 0.5) ** 2 : 0);
 
@@ -1706,8 +1797,8 @@
     label('LEGACY', x + bo.w / 2, y + bo.h - 10, '#B9A8FF');
   }
 
-  function drawElf(p, alpha) {
-    if (mode === 'launch' && modeT > 0.2) return;
+  function drawElf(p, alpha, o = {}) {
+    if (mode === 'launch' && modeT > 0.2 && !o.comic) return;
     if (p.inv > 0 && Math.floor(fxT * 14) % 2 === 0) return;
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -1740,7 +1831,7 @@
     ctx.moveTo(cx, hipY); ctx.lineTo(cx + f * 1, neckY);
     ctx.stroke();
     // зелёная курточка
-    ctx.fillStyle = '#16A34A';
+    ctx.fillStyle = o.coat || '#16A34A';
     ctx.beginPath();
     ctx.moveTo(cx - 4, neckY + 1); ctx.lineTo(cx + 4 + f, neckY + 1); ctx.lineTo(cx + 5, hipY + 2); ctx.lineTo(cx - 5, hipY + 2); ctx.closePath();
     ctx.fill();
@@ -1754,11 +1845,13 @@
     ctx.moveTo(cx + f, neckY + 2); ctx.lineTo(bx - f * 2, by + 3);
     ctx.moveTo(cx + f, neckY + 2); ctx.lineTo(bx + f * 3, by + 5);
     ctx.stroke();
-    ctx.fillStyle = '#E11D48';
-    ctx.fillRect(bx - 5, by - 2, 10, 9);
-    ctx.fillStyle = '#FFE066';
-    ctx.fillRect(bx - 1, by - 2, 2, 9);
-    ctx.fillRect(bx - 5, by + 1.5, 10, 2);
+    if (!o.nobox) {
+      ctx.fillStyle = '#E11D48';
+      ctx.fillRect(bx - 5, by - 2, 10, 9);
+      ctx.fillStyle = '#FFE066';
+      ctx.fillRect(bx - 1, by - 2, 2, 9);
+      ctx.fillRect(bx - 5, by + 1.5, 10, 2);
+    }
     // голова
     const hx = cx + f * 1.5;
     const hy = foot - 27;
@@ -1772,8 +1865,8 @@
     ctx.beginPath(); ctx.arc(hx + f * 2.6, hy + 2, 1.3, 0, Math.PI * 2); ctx.fill();
     // колпак
     const sway = Math.sin(fxT * 6) * 1.5 + (air ? -3 : 0) - p.vx * 0.012 * f;
-    ctx.fillStyle = '#17A34A';
-    ctx.strokeStyle = '#4ADE80';
+    ctx.fillStyle = o.hat || '#17A34A';
+    ctx.strokeStyle = o.hatEdge || '#4ADE80';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(hx - 6, hy - 3);
@@ -1837,6 +1930,7 @@
   function render() {
     if (!L || !S) return;
     ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+    if (mode === 'comic' && comic) { drawComic(); return; }
     drawBackground();
     let sx = 0;
     let sy = 0;
@@ -1915,6 +2009,654 @@
       ]);
       ctx.globalAlpha = 1;
     }
+  }
+
+  /* ---------- Комиксы между уровнями ---------- */
+  // Каждая панель рисуется в своём пространстве 320×200 и масштабируется под экран.
+  const CW = 320;
+  const CH = 200;
+  const INK = '#0b0f1e';
+  let comic = null;
+
+  function cText(text, x, y, font, color, align = 'left') {
+    ctx.font = font;
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'top';
+    ctx.fillText(text, x, y);
+  }
+
+  function wrap(text, maxW) {
+    const words = String(text).split(' ');
+    const lines = [];
+    let line = '';
+    for (const w of words) {
+      const t = line ? line + ' ' + w : w;
+      if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function rrect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  const BUBBLE_FONT = '500 13px Caveat, "Comic Sans MS", cursive';
+
+  function bubble(b, text, k) {
+    if (!text) return;
+    ctx.font = BUBBLE_FONT;
+    const lines = wrap(text, b.w - 14);
+    const lh = 12.5;
+    const h = lines.length * lh + 10;
+    const w = Math.min(b.w, Math.max(...lines.map((l) => ctx.measureText(l).width)) + 16);
+    const x = b.x;
+    const y = b.y;
+    ctx.save();
+    ctx.globalAlpha = k;
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = INK;
+    ctx.fillStyle = '#FFFFFF';
+    if (b.think) {
+      rrect(x, y, w, h, h / 2.2);
+      ctx.fill(); ctx.stroke();
+      const dx = b.tx - (x + w / 2);
+      const dy = b.ty - (y + h);
+      for (let i = 1; i <= 3; i++) {
+        ctx.beginPath();
+        ctx.arc(x + w / 2 + (dx * i) / 4, y + h + (dy * i) / 4, 4 - i * 0.8, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      }
+    } else {
+      const bx = clamp(b.tx, x + 12, x + w - 12);
+      const below = b.ty > y + h;
+      const by = below ? y + h : y;
+      ctx.beginPath();
+      ctx.moveTo(bx - 6, by);
+      ctx.lineTo(b.tx, b.ty);
+      ctx.lineTo(bx + 6, by);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      rrect(x, y, w, h, 8);
+      ctx.fill(); ctx.stroke();
+      ctx.fillRect(bx - 5, below ? by - 2 : by, 10, 3);
+    }
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    lines.forEach((l, i) => ctx.fillText(l, x + 8, y + 5 + i * lh));
+    ctx.restore();
+  }
+
+  function caption(text, foot) {
+    if (!text) return;
+    ctx.font = '700 8.5px Onest, system-ui, sans-serif';
+    const lines = wrap(text, 190);
+    const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 12;
+    const h = lines.length * 10.5 + 7;
+    const x = foot ? CW - w - 5 : 5;
+    const y = foot ? CH - h - 5 : 5;
+    ctx.fillStyle = '#FFE066';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(x, y, w, h);
+    lines.forEach((l, i) => cText(l, x + 6, y + 4 + i * 10.5, '700 8.5px Onest, system-ui, sans-serif', INK));
+  }
+
+  function halftone(color, alpha) {
+    ctx.fillStyle = color;
+    ctx.globalAlpha = alpha;
+    for (let y = 3; y < CH; y += 7) for (let x = (y % 14 ? 3 : 6.5); x < CW; x += 7) ctx.fillRect(x, y, 1.6, 1.6);
+    ctx.globalAlpha = 1;
+  }
+
+  function skyNight(top = '#0a1430', bottom = '#24356b') {
+    const g = ctx.createLinearGradient(0, 0, 0, CH);
+    g.addColorStop(0, top); g.addColorStop(1, bottom);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, CW, CH);
+    for (let i = 0; i < 40; i++) {
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.4 + hash(i + 4) * 0.6) + ')';
+      ctx.fillRect(hash(i) * CW, hash(i + 70) * CH * 0.6, 1.3, 1.3);
+    }
+  }
+
+  function roofs(y) {
+    for (let i = 0; i < 7; i++) {
+      const x = i * 50 - 10;
+      const h = 20 + hash(i * 3) * 40;
+      ctx.fillStyle = '#121c3a';
+      ctx.fillRect(x, y - h, 46, CH);
+      ctx.fillStyle = 'rgba(255,224,140,0.75)';
+      for (let wy = y - h + 8; wy < CH; wy += 12) for (let wx = x + 6; wx < x + 40; wx += 10) if (hash(wx + wy) > 0.6) ctx.fillRect(wx, wy, 4, 5);
+      ctx.fillStyle = '#EAF4FF';
+      ctx.fillRect(x - 1, y - h - 2, 48, 4);
+    }
+  }
+
+  function room() {
+    ctx.fillStyle = '#1b2348';
+    ctx.fillRect(0, 0, CW, CH);
+    halftone('#3a4a8a', 0.35);
+    ctx.fillStyle = '#121933';
+    ctx.fillRect(0, 160, CW, 40);
+    ctx.fillStyle = '#2b3566';
+    ctx.fillRect(0, 158, CW, 3);
+  }
+
+  function monitor(x, y, w, h, screen) {
+    ctx.fillStyle = '#3a4466';
+    ctx.fillRect(x + w / 2 - 4, y + h, 8, 10);
+    ctx.fillRect(x + w / 2 - 14, y + h + 9, 28, 3);
+    ctx.fillStyle = '#2a3350';
+    ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+    ctx.fillStyle = screen;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x - 3, y - 3, w + 6, h + 6);
+  }
+
+  function codeLines(x, y, w, n, color) {
+    ctx.fillStyle = color;
+    for (let i = 0; i < n; i++) ctx.fillRect(x + (i % 3) * 4, y + i * 6, w * (0.4 + hash(i + x) * 0.5), 2);
+  }
+
+  function elfAt(x, foot, s, face, o = {}) {
+    ctx.save();
+    ctx.translate(x, foot);
+    ctx.scale(s, s);
+    drawElf({ x: -8, y: -30, w: 16, h: 30, vx: o.run ? 200 * face : 0, vy: 0, face, ground: o.air ? 0 : 1, plat: -1, inv: 0, anim: fxT * 10, dead: 0 }, o.alpha || 1, { comic: true, ...o });
+    ctx.restore();
+  }
+
+  function santa(x, foot, s, pose) {
+    ctx.save();
+    ctx.translate(x, foot);
+    ctx.scale(s, s);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.5;
+    if (pose === 'sit') {
+      ctx.fillStyle = '#A61D33';
+      ctx.fillRect(-10, -42, 34, 11);
+      ctx.fillRect(16, -42, 10, 38);
+      ctx.fillStyle = '#1E2434';
+      ctx.fillRect(14, -6, 18, 6);
+    } else {
+      ctx.fillStyle = '#A61D33';
+      ctx.fillRect(-14, -42, 11, 36);
+      ctx.fillRect(3, -42, 11, 36);
+      ctx.fillStyle = '#1E2434';
+      ctx.fillRect(-17, -7, 15, 7);
+      ctx.fillRect(3, -7, 15, 7);
+    }
+    ctx.fillStyle = '#C9263E';
+    ctx.beginPath();
+    ctx.moveTo(-24, -40); ctx.lineTo(-18, -90); ctx.lineTo(18, -90); ctx.lineTo(24, -40); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#F4F8FF';
+    ctx.fillRect(-25, -45, 50, 7);
+    ctx.fillStyle = '#141824';
+    ctx.fillRect(-22, -64, 44, 6);
+    ctx.fillStyle = '#FFE066';
+    ctx.fillRect(-4, -65, 8, 8);
+    ctx.strokeStyle = '#B52137';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    if (pose === 'give') { ctx.moveTo(14, -84); ctx.lineTo(40, -70); }
+    else if (pose === 'wave') { ctx.moveTo(14, -84); ctx.lineTo(30, -112); }
+    else { ctx.moveTo(14, -84); ctx.lineTo(34, -62); }
+    ctx.moveTo(-14, -84); ctx.lineTo(-26, -56);
+    ctx.stroke();
+    ctx.fillStyle = '#F4F8FF';
+    const hand = pose === 'give' ? [42, -69] : pose === 'wave' ? [31, -115] : [36, -60];
+    ctx.beginPath(); ctx.arc(hand[0], hand[1], 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-27, -54, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = INK;
+    ctx.fillStyle = '#FDE1CC';
+    ctx.beginPath(); ctx.arc(0, -102, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#F5F9FF';
+    ctx.beginPath();
+    const long = pose === 'sit' ? 26 : 0;
+    ctx.moveTo(-13, -100); ctx.quadraticCurveTo(-14, -70 + long, 0, -66 + long); ctx.quadraticCurveTo(14, -70 + long, 13, -100);
+    ctx.quadraticCurveTo(0, -92, -13, -100);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.fillRect(-6, -107, 2.5, 3); ctx.fillRect(4, -107, 2.5, 3);
+    ctx.fillStyle = 'rgba(255,143,163,0.7)';
+    ctx.beginPath(); ctx.arc(-8, -101, 2.5, 0, Math.PI * 2); ctx.arc(8, -101, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#D92D45';
+    ctx.beginPath();
+    ctx.moveTo(-14, -110); ctx.quadraticCurveTo(-4, -138, 22, -128); ctx.quadraticCurveTo(10, -124, 14, -110); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    rrect(-16, -113, 32, 7, 3.5); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(23, -128, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  function bugAt(x, y, s, dir, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    drawBug({ k: color === 'f' ? 'f' : 'b', x: -12, y: -8, w: 24, h: 16, vx: dir, ph: 0 });
+    ctx.restore();
+  }
+
+  function monolith(x, y, w, h, o = {}) {
+    ctx.save();
+    ctx.globalAlpha = o.holo ? 0.72 : 1;
+    ctx.fillStyle = o.holo ? '#5d4f9e' : '#2a2540';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = o.holo ? '#B9A8FF' : INK;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = 'rgba(185,168,255,0.55)';
+    const lines = ['GOTO 10', '// TODO', 'eval()', 'ON ERR', 'var a1', '#FIXME'];
+    const fs = Math.max(5, w / 12);
+    for (let i = 0; i < lines.length; i++) {
+      if (y + h * 0.42 + i * fs * 1.3 > y + h - fs) break;
+      cText(lines[i], x + w * 0.1, y + h * 0.42 + i * fs * 1.3, `600 ${fs}px ui-monospace, Consolas, monospace`, 'rgba(185,168,255,0.6)');
+    }
+    ctx.fillStyle = '#FF4D6D';
+    ctx.shadowColor = '#FF4D6D';
+    ctx.shadowBlur = 10;
+    ctx.fillRect(x + w * 0.2, y + h * 0.16, w * 0.2, h * 0.07);
+    ctx.fillRect(x + w * 0.6, y + h * 0.16, w * 0.2, h * 0.07);
+    ctx.shadowBlur = 0;
+    if (o.holo) {
+      ctx.fillStyle = 'rgba(185,168,255,0.2)';
+      for (let yy = y; yy < y + h; yy += 4) ctx.fillRect(x, yy + ((fxT * 20) % 4), w, 1);
+    }
+    ctx.restore();
+  }
+
+  function rocketAt(x, y, s, ang, crew) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.scale(s, s);
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = i % 2 ? '#FFE066' : '#FF9E66';
+      ctx.globalAlpha = 0.8;
+      ctx.beginPath();
+      ctx.arc((hash(i + Math.floor(fxT * 20)) - 0.5) * 10, 50 + i * 5, 7 - i * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    ctx.fillStyle = '#E11D48';
+    ctx.beginPath();
+    ctx.moveTo(-14, 20); ctx.lineTo(-26, 50); ctx.lineTo(-10, 42); ctx.closePath();
+    ctx.moveTo(14, 20); ctx.lineTo(26, 50); ctx.lineTo(10, 42); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#EEF3FF';
+    ctx.beginPath();
+    ctx.moveTo(0, -52); ctx.quadraticCurveTo(20, -30, 15, 44); ctx.lineTo(-15, 44); ctx.quadraticCurveTo(-20, -30, 0, -52);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#88E4FF';
+    ctx.beginPath(); ctx.arc(0, -16, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (crew) {
+      ctx.fillStyle = '#FDE1CC';
+      ctx.beginPath(); ctx.arc(-3, -15, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#D92D45';
+      ctx.fillRect(-6, -20, 6, 2.5);
+      ctx.fillStyle = '#FDE1CC';
+      ctx.beginPath(); ctx.arc(4, -14, 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#17A34A';
+      ctx.fillRect(1, -19, 6, 2.5);
+    }
+    cText('2027', 0, 10, '800 9px ui-monospace, Consolas, monospace', INK, 'center');
+    ctx.restore();
+  }
+
+  function earth(cx, cy, r) {
+    const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.4, r * 0.1, cx, cy, r);
+    g.addColorStop(0, '#3b82f6'); g.addColorStop(1, '#0b2a5a');
+    ctx.fillStyle = 'rgba(136,228,255,0.35)';
+    ctx.beginPath(); ctx.arc(cx, cy, r * 1.06, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(74,222,128,0.5)';
+    for (let k = 0; k < 4; k++) {
+      ctx.beginPath();
+      ctx.ellipse(cx - r * 0.5 + hash(k) * r, cy - r * 0.75 + hash(k + 3) * r * 0.3, r * 0.16, r * 0.06, hash(k + 5) - 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function burstDots(cx, cy, r, color, t) {
+    const k = (t % 1.6) / 1.6;
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 1 - k;
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * r * k, cy + Math.sin(a) * r * k + k * 6, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function speedLines(cx, cy) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      ctx.moveTo(cx + Math.cos(a) * 120, cy + Math.sin(a) * 120);
+      ctx.lineTo(cx + Math.cos(a) * 220, cy + Math.sin(a) * 220);
+    }
+    ctx.stroke();
+  }
+
+  // Панели: scene рисует картинку, bubbles задают место пузырей с репликами (тексты берутся из T.comic)
+  const PANELS = {
+    intro: [
+      { scene() {
+          room();
+          monitor(92, 92, 46, 34, '#0e2a3a'); codeLines(97, 98, 36, 4, '#4ADE80');
+          monitor(186, 92, 46, 34, '#0e2a3a'); codeLines(191, 98, 36, 4, '#88E4FF');
+          ctx.fillStyle = '#3a2a1e'; ctx.fillRect(70, 136, 180, 6);
+          elfAt(66, 160, 2.1, 1, { nobox: true, hat: '#2563EB', hatEdge: '#88E4FF' });
+          elfAt(256, 160, 2.1, -1, { nobox: true, hat: '#9333EA', hatEdge: '#D8B4FE' });
+        },
+        bubbles: [{ x: 6, y: 30, w: 120, tx: 66, ty: 96 }, { x: 196, y: 30, w: 118, tx: 256, ty: 96 }] },
+      { scene() {
+          room();
+          monitor(24, 18, 236, 140, '#071a2a');
+          T.ticket.forEach((l, i) => cText(l, 36, 32 + i * 18, '600 11px ui-monospace, Consolas, monospace', i === 2 ? '#FFE066' : '#88E4FF'));
+          if (Math.floor(fxT * 2) % 2) { ctx.fillStyle = '#88E4FF'; ctx.fillRect(36, 108, 7, 11); }
+          elfAt(290, 214, 2.8, -1, { nobox: true });
+        },
+        bubbles: [{ x: 150, y: 120, w: 130, tx: 268, ty: 150, think: true }] },
+      { scene() {
+          room();
+          ctx.fillStyle = '#3a2a1e'; ctx.fillRect(0, 150, CW, 50);
+          ctx.fillStyle = '#2a1d14'; ctx.fillRect(0, 150, CW, 4);
+          const gl = ctx.createRadialGradient(140, 130, 4, 140, 130, 80);
+          gl.addColorStop(0, 'rgba(255,224,102,0.75)'); gl.addColorStop(1, 'rgba(255,224,102,0)');
+          ctx.fillStyle = gl; ctx.fillRect(40, 40, 200, 140);
+          ctx.strokeStyle = INK; ctx.lineWidth = 2;
+          ctx.fillStyle = '#E11D48'; ctx.fillRect(112, 112, 56, 40); ctx.strokeRect(112, 112, 56, 40);
+          ctx.fillStyle = '#FFE066'; ctx.fillRect(136, 112, 8, 40); ctx.fillRect(112, 126, 56, 8);
+          ctx.beginPath(); ctx.ellipse(130, 106, 10, 6, -0.4, 0, Math.PI * 2); ctx.ellipse(150, 106, 10, 6, 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#CDB88A'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(160, 108); ctx.quadraticCurveTo(190, 90, 204, 80); ctx.stroke();
+          ctx.save(); ctx.translate(200, 50); ctx.rotate(0.12);
+          ctx.fillStyle = '#F6EFD9'; ctx.fillRect(0, 0, 108, 52); ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.strokeRect(0, 0, 108, 52);
+          ctx.font = '500 13px Caveat, "Comic Sans MS", cursive';
+          wrap(T.tag, 96).forEach((l, i) => cText(l, 6, 6 + i * 13, '500 13px Caveat, "Comic Sans MS", cursive', '#7a1c2e'));
+          ctx.restore();
+        },
+        bubbles: [] },
+      { scene() {
+          skyNight();
+          ctx.fillStyle = '#FFF4C8'; ctx.beginPath(); ctx.arc(270, 36, 16, 0, Math.PI * 2); ctx.fill();
+          roofs(178);
+          ctx.fillStyle = '#FFD98A'; ctx.fillRect(0, 40, 92, 110);
+          ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeRect(0, 40, 92, 110);
+          ctx.beginPath(); ctx.moveTo(46, 40); ctx.lineTo(46, 150); ctx.stroke();
+          elfAt(30, 150, 1.8, 1, { nobox: true, hat: '#9333EA', hatEdge: '#D8B4FE', alpha: 0.9 });
+          speedLines(190, 110);
+          elfAt(190, 132, 2.6, 1, { air: true });
+        },
+        bubbles: [{ x: 160, y: 12, w: 140, tx: 196, ty: 70 }, { x: 4, y: 6, w: 84, tx: 34, ty: 96 }] },
+    ],
+    l1: [
+      { scene() {
+          skyNight();
+          ctx.fillStyle = '#EAF4FF'; ctx.fillRect(0, 140, CW, 60);
+          halftone('#9fb8e6', 0.5);
+          ctx.fillStyle = '#EAF4FF'; ctx.fillRect(0, 150, CW, 50);
+          ctx.fillStyle = '#9fb8e6';
+          for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.ellipse(110 + i * 36, 172 + (i % 2) * 12, 13, 6, 0, 0, Math.PI * 2); ctx.fill(); }
+          ctx.fillStyle = '#E11D48'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.ellipse(160, 160, 10, 7, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillRect(166, 150, 6, 9);
+          ctx.fillStyle = '#FFFFFF'; ctx.fillRect(150, 164, 20, 4);
+          elfAt(70, 178, 2.6, 1);
+        },
+        bubbles: [{ x: 120, y: 18, w: 170, tx: 80, ty: 102 }] },
+      { scene() {
+          skyNight();
+          roofs(190);
+          const g = ctx.createRadialGradient(262, 110, 6, 262, 110, 70);
+          g.addColorStop(0, 'rgba(136,228,255,0.95)'); g.addColorStop(1, 'rgba(136,228,255,0)');
+          ctx.fillStyle = g; ctx.fillRect(180, 20, 140, 180);
+          ctx.strokeStyle = '#88E4FF'; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(228, 190); ctx.lineTo(228, 80); ctx.arc(262, 80, 34, Math.PI, 0); ctx.lineTo(296, 190); ctx.stroke();
+          for (let i = 0; i < 4; i++) bugAt(140 + i * 22, 182, 1.7, -1);
+          elfAt(232, 120, 2.3, 1, { air: true });
+        },
+        bubbles: [{ x: 8, y: 20, w: 150, tx: 150, ty: 170 }] },
+      { scene() {
+          ctx.fillStyle = '#060d1c'; ctx.fillRect(0, 0, CW, CH);
+          for (let i = 0; i < 5; i++) {
+            const x = 10 + i * 64;
+            ctx.fillStyle = '#0d1a30'; ctx.fillRect(x, 20, 50, 160);
+            ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.strokeRect(x, 20, 50, 160);
+            for (let r = 0; r < 12; r++) {
+              ctx.fillStyle = 'rgba(136,228,255,0.1)'; ctx.fillRect(x + 4, 26 + r * 12, 42, 8);
+              ctx.fillStyle = hash(i * 9 + r + Math.floor(fxT * 3)) > 0.5 ? '#4ADE80' : '#173d2a';
+              ctx.fillRect(x + 38, 28 + r * 12, 3, 3);
+            }
+          }
+          ctx.fillStyle = '#0b1526'; ctx.fillRect(0, 180, CW, 20);
+          ctx.fillStyle = '#9fb8e6';
+          for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(40 + i * 30, 190, 8, 3, 0, 0, Math.PI * 2); ctx.fill(); }
+          elfAt(200, 186, 1.6, 1, { run: true });
+        },
+        bubbles: [] },
+    ],
+    l2: [
+      { scene() {
+          ctx.fillStyle = '#060d1c'; ctx.fillRect(0, 0, CW, CH);
+          halftone('#1e3a5f', 0.6);
+          ctx.fillStyle = '#0d1a30'; ctx.fillRect(14, 22, 86, 178);
+          ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(14, 22, 86, 178);
+          ctx.fillStyle = '#FFE066'; ctx.fillRect(22, 30, 70, 16);
+          cText('SANTA.exe', 57, 33, '800 10px ui-monospace, Consolas, monospace', INK, 'center');
+          for (let r = 0; r < 10; r++) { ctx.fillStyle = 'rgba(255,77,109,' + (hash(r + Math.floor(fxT * 2)) > 0.5 ? 0.9 : 0.2) + ')'; ctx.fillRect(84, 56 + r * 13, 4, 4); }
+          monitor(124, 26, 180, 96, '#031208');
+          ['> last login: S.Claus', '> 31.12.2009 23:59', '> from: ORBIT-01', '> logout: —'].forEach((l, i) => cText(l, 132, 36 + i * 19, '600 11px ui-monospace, Consolas, monospace', i === 3 ? '#FF8FA3' : '#4ADE80'));
+          elfAt(292, 206, 2.4, -1);
+        },
+        bubbles: [{ x: 112, y: 142, w: 150, tx: 280, ty: 150 }] },
+      { scene() {
+          const g = ctx.createLinearGradient(0, 0, CW, 0);
+          g.addColorStop(0, '#2a3350'); g.addColorStop(0.5, '#56628a'); g.addColorStop(1, '#2a3350');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
+          ctx.strokeStyle = INK; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(160, 50); ctx.lineTo(160, 200); ctx.stroke();
+          ctx.fillStyle = '#101522'; ctx.fillRect(118, 10, 84, 30); ctx.strokeRect(118, 10, 84, 30);
+          const n = Math.floor(fxT * 9) % 4;
+          cText(['PROD ↑ 99', 'PROD ↑ 999', 'PROD ↑ 9999', 'PROD ↑ ∞'][n], 160, 18, '800 12px ui-monospace, Consolas, monospace', '#FF4D6D', 'center');
+          elfAt(186, 196, 3.4, -1);
+          ctx.fillStyle = '#88E4FF';
+          ctx.beginPath(); ctx.moveTo(206, 86); ctx.quadraticCurveTo(212, 96, 206, 100); ctx.quadraticCurveTo(200, 96, 206, 86); ctx.fill();
+        },
+        bubbles: [{ x: 8, y: 50, w: 130, tx: 176, ty: 108 }] },
+      { scene() {
+          ctx.fillStyle = '#05040f'; ctx.fillRect(0, 0, CW, CH);
+          for (let i = 0; i < 60; i++) { ctx.fillStyle = '#E2F0FF'; ctx.fillRect(hash(i) * CW, hash(i + 9) * CH, 1.2, 1.2); }
+          earth(60, 250, 120);
+          monolith(150, 34, 70, 120, { holo: true });
+          ctx.strokeStyle = 'rgba(185,168,255,0.4)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(150, 154); ctx.lineTo(120, 196); ctx.moveTo(220, 154); ctx.lineTo(250, 196); ctx.stroke();
+          elfAt(70, 196, 1.8, 1);
+        },
+        bubbles: [{ x: 210, y: 26, w: 106, tx: 214, ty: 70 }] },
+    ],
+    boss: [
+      { scene() {
+          ctx.fillStyle = '#120d26'; ctx.fillRect(0, 0, CW, CH);
+          halftone('#5d4f9e', 0.5);
+          monolith(70, 14, 200, 200, {});
+        },
+        bubbles: [{ x: 6, y: 120, w: 150, tx: 120, ty: 100 }] },
+      { scene() {
+          ctx.fillStyle = '#120d26'; ctx.fillRect(0, 0, CW, CH);
+          speedLines(80, 120);
+          monolith(196, 30, 140, 180, {});
+          elfAt(80, 192, 3, 1);
+        },
+        bubbles: [{ x: 8, y: 14, w: 140, tx: 84, ty: 104 }] },
+    ],
+    end: [
+      { scene() {
+          ctx.fillStyle = '#120d26'; ctx.fillRect(0, 0, CW, CH);
+          const gl = ctx.createRadialGradient(160, 120, 8, 160, 120, 110);
+          gl.addColorStop(0, 'rgba(255,224,102,0.6)'); gl.addColorStop(1, 'rgba(255,224,102,0)');
+          ctx.fillStyle = gl; ctx.fillRect(0, 0, CW, CH);
+          ctx.save(); ctx.translate(60, 200); ctx.rotate(-0.22); monolith(-60, -190, 70, 190, {}); ctx.restore();
+          ctx.save(); ctx.translate(260, 200); ctx.rotate(0.22); monolith(-10, -190, 70, 190, {}); ctx.restore();
+          monitor(170, 120, 46, 34, '#031208');
+          cText(':q!', 176, 128, '700 10px ui-monospace, Consolas, monospace', '#4ADE80');
+          santa(140, 196, 0.85, 'sit');
+        },
+        bubbles: [{ x: 8, y: 8, w: 170, tx: 140, ty: 92 }] },
+      { scene() {
+          ctx.fillStyle = '#05040f'; ctx.fillRect(0, 0, CW, CH);
+          for (let i = 0; i < 70; i++) { ctx.fillStyle = '#E2F0FF'; ctx.fillRect(hash(i) * CW, hash(i + 9) * CH, 1.2, 1.2); }
+          earth(250, 260, 130);
+          speedLines(180, 100);
+          rocketAt(180, 104 - Math.sin(fxT * 3) * 3, 1.4, 0.45, true);
+        },
+        bubbles: [{ x: 8, y: 12, w: 150, tx: 170, ty: 74 }] },
+      { scene() {
+          skyNight('#050a1c', '#1b2a5a');
+          const cols = ['#FFE066', '#FF4D6D', '#88E4FF', '#4ADE80'];
+          for (let i = 0; i < 4; i++) burstDots(140 + i * 50, 40 + (i % 2) * 24, 26, cols[i], fxT + i * 0.4);
+          ctx.save();
+          ctx.shadowColor = '#FFE066'; ctx.shadowBlur = 14;
+          cText('2027', 220, 58, '800 40px ui-monospace, Consolas, monospace', '#FFF4B8', 'center');
+          ctx.restore();
+          ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(120, 120); ctx.quadraticCurveTo(200, 70, 300, 20); ctx.stroke();
+          roofs(200);
+          elfAt(50, 186, 1.9, 1, { nobox: true, hat: '#2563EB', hatEdge: '#88E4FF' });
+          elfAt(84, 186, 1.9, 1, { nobox: true, hat: '#9333EA', hatEdge: '#D8B4FE' });
+          elfAt(118, 186, 1.9, 1, { nobox: true, hat: '#D97706', hatEdge: '#FCD34D' });
+        },
+        bubbles: [{ x: 130, y: 128, w: 110, tx: 92, ty: 140 }] },
+    ],
+  };
+
+  function playComic(id, done) {
+    comic = { id, panels: PANELS[id], text: T.comic[id], shown: 0, t: 0, done };
+    mode = 'comic';
+    overlay.classList.add('is-comic');
+    SFX.commit();
+  }
+
+  function comicNext() {
+    if (!comic) return;
+    if (comic.t < 0.35) { comic.t = 0.35; return; }
+    if (comic.shown < comic.panels.length - 1) { comic.shown++; comic.t = 0; SFX.jump(); return; }
+    comicEnd();
+  }
+
+  function comicEnd() {
+    if (!comic) return;
+    const done = comic.done;
+    comic = null;
+    overlay.classList.remove('is-comic');
+    done();
+  }
+
+  function comicLayout(n) {
+    const top = 18;
+    const bottom = 40;
+    const side = 18;
+    const gap = 14;
+    const aw = viewW - side * 2;
+    const ah = viewH - top - bottom;
+    let cols;
+    if (viewW < viewH * 0.9) cols = 1;
+    else cols = n >= 3 ? 2 : n;
+    const rows = Math.ceil(n / cols);
+    let pw = (aw - gap * (cols - 1)) / cols;
+    let ph = (ah - gap * (rows - 1)) / rows;
+    // держим пропорции 320×200
+    if (pw / ph > CW / CH) pw = ph * (CW / CH); else ph = pw / (CW / CH);
+    const tw = pw * cols + gap * (cols - 1);
+    const th = ph * rows + gap * (rows - 1);
+    const x0 = (viewW - tw) / 2;
+    const y0 = top + (ah - th) / 2;
+    return Array.from({ length: n }, (_, i) => {
+      const row = Math.floor(i / cols);
+      const inRow = Math.min(cols, n - row * cols);
+      const rx = x0 + ((cols - inRow) * (pw + gap)) / 2;
+      return { x: rx + (i % cols) * (pw + gap), y: y0 + row * (ph + gap), w: pw, h: ph };
+    });
+  }
+
+  function drawComic() {
+    const bg = ctx.createLinearGradient(0, 0, 0, viewH);
+    bg.addColorStop(0, '#0b1030'); bg.addColorStop(1, '#1a1440');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, viewW, viewH);
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    for (let y = 6; y < viewH; y += 12) for (let x = (y % 24 ? 6 : 12); x < viewW; x += 12) ctx.fillRect(x, y, 2, 2);
+    const rects = comicLayout(comic.panels.length);
+    for (let i = 0; i <= comic.shown; i++) {
+      const r = rects[i];
+      const k = i < comic.shown ? 1 : Math.min(1, comic.t / 0.35);
+      const e = 1 - Math.pow(1 - k, 3);
+      const s = r.w / CW;
+      ctx.save();
+      ctx.globalAlpha = e;
+      ctx.translate(r.x + r.w / 2, r.y + r.h / 2);
+      ctx.rotate((hash(i + comic.panels.length * 7) - 0.5) * 0.03);
+      ctx.scale(0.9 + 0.1 * e, 0.9 + 0.1 * e);
+      ctx.translate(-r.w / 2, -r.h / 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(6, 7, r.w, r.h);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, r.w, r.h); ctx.clip();
+      ctx.scale(s, s);
+      const pn = comic.panels[i];
+      const tx = comic.text[i] || { b: [] };
+      pn.scene();
+      ctx.globalAlpha = e;
+      pn.bubbles.forEach((b, j) => {
+        const bk = i < comic.shown ? 1 : clamp((comic.t - 0.2 - j * 0.35) / 0.25, 0, 1);
+        bubble(b, tx.b[j], bk * e);
+      });
+      caption(tx.cap, false);
+      caption(tx.foot, true);
+      ctx.restore();
+      ctx.strokeStyle = '#F4F1EA';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(0, 0, r.w, r.h);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(1.5, 1.5, r.w - 3, r.h - 3);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 0.5 + 0.3 * Math.sin(fxT * 3);
+    ctx.font = '600 12px ui-monospace, Consolas, monospace';
+    ctx.fillStyle = '#CDEBFF';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(T.next, viewW / 2, viewH - 20);
+    ctx.globalAlpha = 1;
   }
 
   /* ---------- HUD ---------- */
@@ -2036,6 +2778,9 @@
     document.body.classList.add('is-matrix-active');
     requestAnimationFrame(() => overlay.classList.add('is-open'));
     resize();
+    if (document.fonts && document.fonts.load) document.fonts.load('500 16px Caveat').catch(() => {});
+    comic = null;
+    overlay.classList.remove('is-comic');
     loadLevel(0, { score: 0, feats: 0, bugs: 0 });
     clock = 0;
     lives = LIVES;
@@ -2057,6 +2802,8 @@
     escArmed = false;
     cancelAnimationFrame(raf);
     musicStop();
+    comic = null;
+    overlay.classList.remove('is-comic');
     Object.keys(input).forEach((k) => { input[k] = false; });
     overlay.classList.remove('is-open');
     overlay.setAttribute('aria-hidden', 'true');
@@ -2096,6 +2843,8 @@
   $('erBackBtn').addEventListener('click', closeGame);
   $('erAgainBtn').addEventListener('click', startGame);
   ui.muteBtn.addEventListener('click', toggleMute);
+  $('erSkipBtn').addEventListener('click', (e) => { e.stopPropagation(); comicEnd(); });
+  canvas.addEventListener('pointerdown', () => { if (mode === 'comic' && !paused) comicNext(); });
 
   const KEYMAP = {
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
@@ -2113,6 +2862,11 @@
       return;
     }
     if (typing) return;
+    if (mode === 'comic' && ['Space', 'Enter', 'ArrowRight', 'KeyD', 'NumpadEnter'].includes(e.code)) {
+      e.preventDefault();
+      if (!e.repeat && !paused) comicNext();
+      return;
+    }
     if (e.code === 'KeyP') { setPaused(!paused); return; }
     if (e.code === 'KeyM') { toggleMute(); return; }
     if ((e.code === 'Enter' || e.code === 'Space') && mode === 'intro' && document.activeElement === document.body) { e.preventDefault(); startGame(); return; }
@@ -2167,6 +2921,7 @@
       state: () => ({ mode, levelIdx, clock, lives, meter, S, camX, viewW, viewH }),
       teleport(tx) { S.p.x = tx * TS; S.p.y = 0; },
       win: () => levelClear(),
+      comic(id) { ui.intro.hidden = true; playComic(id, () => { mode = 'play'; }); comic.shown = comic.panels.length - 1; comic.t = 5; },
     };
   }
 })();
