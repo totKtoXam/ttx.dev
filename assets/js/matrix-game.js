@@ -276,11 +276,69 @@ import * as THREE from 'three';
   let renderer, scene, camera;
   let shipGroup, shieldBubbleMesh, engineGlows = [];
   let droneLeftMesh = null, turretRightMesh = null;
-  let starField, starGeo, snowField, snowGeo, gridFloor, gridCeil;
-  const raycaster = new THREE.Raycaster();
-  const ndc = new THREE.Vector2();
+  let starField, starGeo, snowField, snowGeo, skyGroup;
+  let cockpitGroup = null, cockpitScreen = null, cockpitTimer = 0;
+  const muzzles = [];
   const aimPoint = new THREE.Vector3(0, 0, -55);
   const upAxis = new THREE.Vector3(0, 0, -1);
+
+  /* ---------- Free Flight Model (mouse-aim: the ship chases the aim direction) ---------- */
+  const AX_X = new THREE.Vector3(1, 0, 0);
+  const AX_Y = new THREE.Vector3(0, 1, 0);
+  const AX_Z = new THREE.Vector3(0, 0, 1);
+  const SPEED_MIN = 16;
+  const SPEED_MAX = 62;
+  const STAR_BOX = 150;
+  const SNOW_BOX = 72;
+  const GATE_R = 6.8;
+  const MOUSE_SENS = 0.0021;
+  const ship = {
+    pos: new THREE.Vector3(),
+    quat: new THREE.Quaternion(),
+    inv: new THREE.Quaternion(),
+    fwd: new THREE.Vector3(0, 0, -1),
+    right: new THREE.Vector3(1, 0, 0),
+    up: new THREE.Vector3(0, 1, 0),
+    vel: new THREE.Vector3(),
+    speed: 38,
+    throttle: 0.5,
+  };
+  const aimQ = new THREE.Quaternion();
+  const camQ = new THREE.Quaternion();
+  const aimDir = new THREE.Vector3(0, 0, -1);
+  const input = {
+    locked: false, unlockQuiet: false, mdx: 0, mdy: 0, mouseIn: false,
+    rollL: false, rollR: false, thrUp: false, thrDown: false,
+    stickId: null, stickOX: 0, stickOY: 0, stickX: 0, stickY: 0, fireId: null,
+  };
+  const route = { gates: [], heading: new THREE.Vector3(0, 0, -1), last: new THREE.Vector3(), count: 0, passed: 0 };
+  const _q = new THREE.Quaternion();
+  const _v1 = new THREE.Vector3();
+  const _v2 = new THREE.Vector3();
+  const _v3 = new THREE.Vector3();
+  const _local = new THREE.Vector3();
+  const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+
+  // Ship-local -> world point
+  function shipPoint(x, y, z, out = new THREE.Vector3()) {
+    return out.set(x, y, z).applyQuaternion(ship.quat).add(ship.pos);
+  }
+  // World point -> ship-local
+  function toShipLocal(p, out = _local) {
+    return out.copy(p).sub(ship.pos).applyQuaternion(ship.inv);
+  }
+  function aheadOfShip(p) {
+    return _v3.copy(p).sub(ship.pos).dot(ship.fwd);
+  }
+  // Swept sphere test for fast bolts
+  function segHit(a, b, c, r) {
+    _v1.subVectors(b, a);
+    const len2 = _v1.lengthSq();
+    let t = len2 > 0 ? _v2.subVectors(c, a).dot(_v1) / len2 : 0;
+    t = clamp(t, 0, 1);
+    _v2.copy(a).addScaledVector(_v1, t);
+    return _v2.distanceToSquared(c) < r * r;
+  }
 
   const GLYPHS = '01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンTTX*❄';
   let rainCols = [];
@@ -317,11 +375,6 @@ import * as THREE from 'three';
     spawnTimer: 0.35,
     capsuleTimer: 9.0,
     elapsed: 0,
-    shipX: 0,
-    shipY: 0,
-    shipRoll: 0,
-    targetX: 0,
-    targetY: 0,
     firing: false,
     shiftHeld: false,
     spaceHeld: false,
@@ -495,6 +548,17 @@ import * as THREE from 'three';
     cockpitGeo.translate(0, 0.18, -0.15);
     g.add(new THREE.Mesh(cockpitGeo, new THREE.MeshBasicMaterial({ color: 0xb8ffe0, wireframe: true })));
 
+    // Gun barrels on the hull (match the weapon)
+    const barrelMat = new THREE.MeshStandardMaterial({ color: 0x1a1f24, metalness: 0.9, roughness: 0.3, emissive: skin.wire, emissiveIntensity: 0.12 });
+    for (const m of shipMuzzles()) {
+      const len = profile.weapon === 'plasma' ? 1.0 : 0.85;
+      const rad = profile.weapon === 'plasma' ? 0.09 : 0.05;
+      const bg = new THREE.CylinderGeometry(rad, rad * 1.15, len, 8).rotateX(Math.PI / 2);
+      const b = new THREE.Mesh(bg, barrelMat);
+      b.position.set(m[0], m[1], m[2] + len * 0.5);
+      g.add(b);
+    }
+
     // Energy Shield 3D Bubble (visible when bubbleHits > 0)
     shieldBubbleMesh = new THREE.Mesh(
       new THREE.IcosahedronGeometry(spec.wingSpan + 0.35, 1),
@@ -525,6 +589,187 @@ import * as THREE from 'three';
       scene.add(tg);
       turretRightMesh = tg;
     }
+
+    rebuildCockpit(skin);
+  }
+
+  // Muzzle points in ship-local space (third-person bolts start here)
+  function shipMuzzles() {
+    if (profile.weapon === 'plasma') return [[0, -0.16, -1.35]];
+    if (profile.weapon === 'spread') return [[-0.22, -0.12, -1.1], [0, -0.06, -1.25], [0.22, -0.12, -1.1]];
+    return [[-0.62, -0.1, -1.0], [0.62, -0.1, -1.0]];
+  }
+
+  /* ---------- First-Person Cockpit: canopy frame, dashboard, gun barrels ---------- */
+  function strut(a, b, thick, mat) {
+    const len = a.distanceTo(b);
+    const geo = new THREE.BoxGeometry(thick, thick, len);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.lookAt(b);
+    return m;
+  }
+
+  function rebuildCockpit(skin) {
+    if (!camera) return;
+    if (cockpitGroup) camera.remove(cockpitGroup);
+    muzzles.length = 0;
+    const cg = new THREE.Group();
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x0b1210, metalness: 0.75, roughness: 0.38, emissive: skin.hull, emissiveIntensity: 0.6, fog: false });
+    const glowMat = new THREE.MeshBasicMaterial({ color: skin.wire, fog: false });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x050807, metalness: 0.4, roughness: 0.7, fog: false });
+
+    // Canopy frame: two A-pillars, top bow, side rails
+    const z = -1.0;
+    const pillars = [
+      [new THREE.Vector3(-1.3, -0.6, z), new THREE.Vector3(-0.46, 0.66, z - 0.12)],
+      [new THREE.Vector3(1.3, -0.6, z), new THREE.Vector3(0.46, 0.66, z - 0.12)],
+    ];
+    for (const [a, b] of pillars) {
+      cg.add(strut(a, b, 0.07, frameMat));
+      cg.add(strut(a.clone().add(new THREE.Vector3(0, 0, 0.03)), b.clone().add(new THREE.Vector3(0, 0, 0.03)), 0.012, glowMat));
+    }
+    cg.add(strut(new THREE.Vector3(-0.46, 0.66, z - 0.12), new THREE.Vector3(0.46, 0.66, z - 0.12), 0.07, frameMat));
+    cg.add(strut(new THREE.Vector3(-0.46, 0.64, z - 0.09), new THREE.Vector3(0.46, 0.64, z - 0.09), 0.012, glowMat));
+    cg.add(strut(new THREE.Vector3(-0.46, 0.66, z - 0.12), new THREE.Vector3(-0.3, 0.95, 0.2), 0.06, frameMat));
+    cg.add(strut(new THREE.Vector3(0.46, 0.66, z - 0.12), new THREE.Vector3(0.3, 0.95, 0.2), 0.06, frameMat));
+    cg.add(strut(new THREE.Vector3(-1.3, -0.6, z), new THREE.Vector3(-1.45, -0.5, 0.3), 0.08, frameMat));
+    cg.add(strut(new THREE.Vector3(1.3, -0.6, z), new THREE.Vector3(1.45, -0.5, 0.3), 0.08, frameMat));
+
+    // Dashboard with a live display
+    const dashShape = new THREE.Shape();
+    dashShape.moveTo(-1.6, -1.3);
+    dashShape.lineTo(1.6, -1.3);
+    dashShape.lineTo(1.3, -0.58);
+    dashShape.quadraticCurveTo(0, -0.3, -1.3, -0.58);
+    dashShape.closePath();
+    const dashGeo = new THREE.ExtrudeGeometry(dashShape, { depth: 0.6, bevelEnabled: false });
+    dashGeo.translate(0, 0, -1.6);
+    cg.add(new THREE.Mesh(dashGeo, darkMat));
+    const rim = new THREE.EdgesGeometry(dashGeo, 30);
+    cg.add(new THREE.LineSegments(rim, new THREE.LineBasicMaterial({ color: skin.wire, transparent: true, opacity: 0.55, fog: false })));
+
+    const screenCanvas = document.createElement('canvas');
+    screenCanvas.width = 512;
+    screenCanvas.height = 128;
+    const tex = new THREE.CanvasTexture(screenCanvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.22), new THREE.MeshBasicMaterial({ map: tex, transparent: true, fog: false }));
+    screen.position.set(0, -0.56, -0.985);
+    cg.add(screen);
+    cockpitScreen = { canvas: screenCanvas, ctx: screenCanvas.getContext('2d'), tex, color: '#' + skin.wire.toString(16).padStart(6, '0') };
+
+    // Gun barrels (mounted under the canopy, pointing forward)
+    const barrelMat = new THREE.MeshStandardMaterial({ color: 0x59636b, metalness: 0.85, roughness: 0.35, fog: false });
+    const gunMat = new THREE.MeshStandardMaterial({ color: 0x1b2126, metalness: 0.7, roughness: 0.45, fog: false });
+    const flashMat = new THREE.MeshBasicMaterial({ color: skin.laser, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    const layout = profile.weapon === 'plasma'
+      ? [{ x: 0, y: -0.36, r: 0.1, len: 1.7 }]
+      : profile.weapon === 'spread'
+        ? [{ x: -0.98, y: -0.42, r: 0.045, len: 1.8 }, { x: -0.84, y: -0.36, r: 0.045, len: 1.8 }, { x: 0.84, y: -0.36, r: 0.045, len: 1.8 }, { x: 0.98, y: -0.42, r: 0.045, len: 1.8 }]
+        : [{ x: -0.9, y: -0.4, r: 0.055, len: 2.1 }, { x: 0.9, y: -0.4, r: 0.055, len: 2.1 }];
+    for (const b of layout) {
+      const gun = new THREE.Group();
+      const housing = new THREE.Mesh(new THREE.BoxGeometry(b.r * 4, b.r * 3.2, 0.55), gunMat);
+      housing.position.z = -0.1;
+      gun.add(housing);
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(b.r, b.r * 1.2, b.len, 10).rotateX(Math.PI / 2), barrelMat);
+      barrel.position.z = -0.35 - b.len / 2;
+      gun.add(barrel);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(b.r * 1.35, b.r * 0.35, 6, 14), glowMat);
+      ring.position.z = -0.35 - b.len;
+      gun.add(ring);
+      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(b.r * 1.5, b.r * 1.5, b.len * 0.3, 10).rotateX(Math.PI / 2), gunMat);
+      sleeve.position.z = -0.35 - b.len * 0.15;
+      gun.add(sleeve);
+      const flash = new THREE.Mesh(new THREE.ConeGeometry(b.r * 2.6, b.r * 9, 8, 1, true).rotateX(-Math.PI / 2), flashMat.clone());
+      flash.position.z = -0.35 - b.len - b.r * 4.5;
+      flash.visible = false;
+      gun.add(flash);
+      gun.position.set(b.x, b.y, -0.75);
+      gun.rotation.set((0.1 - b.y) / 70, b.x / 70, 0);
+      cg.add(gun);
+      muzzles.push({ gun, flash, baseZ: -0.75, kick: 0, tip: new THREE.Vector3(0, 0, -0.35 - b.len - 0.1) });
+    }
+
+    // Small interior light so the frame reads against space
+    const lamp = new THREE.PointLight(0xffffff, 0.6, 4);
+    lamp.position.set(0, 0.2, 0.2);
+    cg.add(lamp);
+
+    cg.visible = game.firstPerson;
+    cockpitGroup = cg;
+    camera.add(cg);
+  }
+
+  function drawCockpitScreen() {
+    if (!cockpitScreen) return;
+    const { ctx, tex, color } = cockpitScreen;
+    ctx.clearRect(0, 0, 512, 128);
+    ctx.fillStyle = 'rgba(2, 14, 8, 0.86)';
+    ctx.fillRect(0, 0, 512, 128);
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.7;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(4, 4, 160, 120);
+    ctx.strokeRect(176, 4, 160, 120);
+    ctx.strokeRect(348, 4, 160, 120);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = color;
+    ctx.font = 'bold 18px ui-monospace, Consolas, monospace';
+    ctx.fillText(T('hud.speed'), 14, 28);
+    ctx.font = 'bold 40px ui-monospace, Consolas, monospace';
+    ctx.fillText(String(Math.round(ship.speed * 10)), 14, 76);
+    ctx.fillRect(14, 96, 140 * ship.throttle, 14);
+    ctx.globalAlpha = 0.3;
+    ctx.fillRect(14, 96, 140, 14);
+    ctx.globalAlpha = 1;
+
+    // Radar: targets in ship-local XZ plane
+    const cx = 256, cy = 64;
+    ctx.beginPath(); ctx.arc(cx, cy, 52, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 26, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillRect(cx - 2, cy - 2, 4, 4);
+    const blip = (p, col, s) => {
+      toShipLocal(p, _v1);
+      const d = Math.hypot(_v1.x, _v1.z);
+      if (d > 140) return;
+      ctx.fillStyle = col;
+      ctx.fillRect(cx + (_v1.x / 140) * 52 - s / 2, cy + (_v1.z / 140) * 52 - s / 2, s, s);
+    };
+    for (const t of targets) blip(t.mesh.position, '#ff5c8a', 4);
+    for (const c of capsules) blip(c.mesh.position, '#ffffff', 4);
+    const ng = route.gates.find((g) => !g.done);
+    if (ng) blip(ng.pos, '#7ce8ff', 7);
+    if (boss) blip(boss.mesh.position, '#ffe066', 9);
+
+    ctx.fillStyle = color;
+    ctx.font = 'bold 18px ui-monospace, Consolas, monospace';
+    ctx.fillText(T('hud.shield'), 358, 28);
+    for (let i = 0; i < game.maxShields; i++) {
+      ctx.globalAlpha = i < game.shields ? 1 : 0.2;
+      ctx.fillRect(358 + i * 34, 44, 26, 26);
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillText(`${T('hud.gates')} ${route.passed}`, 358, 104);
+    tex.needsUpdate = true;
+  }
+
+  // Soft round dot for point sprites (stars, snow, route beacons)
+  let dotTex = null;
+  function getDotTexture() {
+    if (dotTex) return dotTex;
+    const c = document.createElement('canvas');
+    c.width = c.height = 32;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.35, 'rgba(255,255,255,0.85)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 32, 32);
+    dotTex = new THREE.CanvasTexture(c);
+    return dotTex;
   }
 
   function initThree() {
@@ -540,79 +785,79 @@ import * as THREE from 'three';
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 
     scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x010a06, 0.0135);
+    scene.fog = new THREE.FogExp2(0x010a06, 0.0085);
 
-    camera = new THREE.PerspectiveCamera(63, viewW / Math.max(1, viewH), 0.1, 175);
+    camera = new THREE.PerspectiveCamera(63, viewW / Math.max(1, viewH), 0.05, 460);
     camera.position.set(0, 2.1, 7.2);
+    scene.add(camera);
 
     scene.add(new THREE.AmbientLight(0x70ffb8, 0.78));
     const dir = new THREE.DirectionalLight(0xd8ffee, 1.45);
     dir.position.set(4, 10, 6);
     scene.add(dir);
 
-    // Matrix green starfield
-    const count = 820;
+    // Matrix green starfield: static in the world, wrapped around the ship (gives a sense of turning)
+    const count = 2600;
     const pos = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      pos[i * 3]     = (Math.random() - 0.5) * 62;
-      pos[i * 3 + 1] = (Math.random() - 0.5) * 34;
-      pos[i * 3 + 2] = -Math.random() * 130;
-    }
+    for (let i = 0; i < count * 3; i++) pos[i] = (Math.random() - 0.5) * STAR_BOX;
     starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     starField = new THREE.Points(
       starGeo,
-      new THREE.PointsMaterial({ color: 0x3eff96, size: 0.21, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false })
+      new THREE.PointsMaterial({ color: 0x3eff96, size: 0.34, map: getDotTexture(), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })
     );
+    starField.frustumCulled = false;
     scene.add(starField);
 
     // Winter 3D Snowflakes drifting through Matrix space
-    const snowCount = 260;
+    const snowCount = 520;
     const sPos = new Float32Array(snowCount * 3);
-    for (let i = 0; i < snowCount; i++) {
-      sPos[i * 3]     = (Math.random() - 0.5) * 44;
-      sPos[i * 3 + 1] = (Math.random() - 0.5) * 26;
-      sPos[i * 3 + 2] = -Math.random() * 110;
-    }
+    for (let i = 0; i < snowCount * 3; i++) sPos[i] = (Math.random() - 0.5) * SNOW_BOX;
     snowGeo = new THREE.BufferGeometry();
     snowGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
     snowField = new THREE.Points(
       snowGeo,
-      new THREE.PointsMaterial({ color: 0xdff6ff, size: 0.26, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false })
+      new THREE.PointsMaterial({ color: 0xdff6ff, size: 0.34, map: getDotTexture(), transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false })
     );
+    snowField.frustumCulled = false;
     scene.add(snowField);
 
-    gridFloor = new THREE.GridHelper(130, 52, 0x00ff76, 0x064622);
-    gridFloor.position.set(0, -6.5, -52);
-    gridFloor.material.transparent = true;
-    gridFloor.material.opacity = 0.4;
-    scene.add(gridFloor);
-
-    gridCeil = new THREE.GridHelper(130, 52, 0x56d8ff, 0x043228);
-    gridCeil.position.set(0, 7.5, -52);
-    gridCeil.material.transparent = true;
-    gridCeil.material.opacity = 0.2;
-    scene.add(gridCeil);
+    // Far scenery that follows the camera: a ringed planet, a frozen moon and a sun
+    skyGroup = new THREE.Group();
+    const skyMat = (color, opacity, wire) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, wireframe: wire, fog: false, depthWrite: false });
+    const planet = new THREE.Group();
+    planet.add(new THREE.Mesh(new THREE.SphereGeometry(70, 32, 20), skyMat(0x03140b, 0.96, false)));
+    planet.add(new THREE.Mesh(new THREE.SphereGeometry(70.5, 24, 14), skyMat(0x00ff76, 0.16, true)));
+    const pRing = new THREE.Mesh(new THREE.RingGeometry(92, 128, 64), new THREE.MeshBasicMaterial({ color: 0x56d8ff, transparent: true, opacity: 0.16, side: THREE.DoubleSide, fog: false, depthWrite: false }));
+    pRing.rotation.x = Math.PI * 0.42;
+    planet.add(pRing);
+    planet.position.set(-230, -120, -300);
+    skyGroup.add(planet);
+    const moon = new THREE.Mesh(new THREE.IcosahedronGeometry(22, 1), skyMat(0xb8f6ff, 0.22, true));
+    moon.position.set(260, 140, 180);
+    skyGroup.add(moon);
+    const sun = new THREE.Mesh(new THREE.SphereGeometry(16, 16, 12), skyMat(0xffe885, 0.9, false));
+    sun.position.set(180, 90, -360);
+    skyGroup.add(sun);
+    const halo = new THREE.Mesh(new THREE.RingGeometry(18, 40, 48), new THREE.MeshBasicMaterial({ color: 0xffd24c, transparent: true, opacity: 0.12, side: THREE.DoubleSide, fog: false, depthWrite: false }));
+    halo.position.copy(sun.position);
+    halo.lookAt(0, 0, 0);
+    skyGroup.add(halo);
+    skyGroup.traverse((o) => { o.renderOrder = -10; });
+    scene.add(skyGroup);
 
     rebuildShipMeshes();
     resizeGame();
   }
 
-  /* ---------- Accurate Wing + Fuselage Collision Check (Fixes Bug 2b!) ---------- */
-  function hitsShip(tx, ty, tr) {
+  /* ---------- Accurate Wing + Fuselage Collision Check (in ship-local space) ---------- */
+  // window: how far along the flight axis a hit still counts (grows with closing speed)
+  function hitsShip(p, tr, window = 1.5) {
     const spec = getShipSpec();
-    const dx = tx - game.shipX;
-    const dy = ty - game.shipY;
-    // Rotate relative vector into ship's local rolled coordinate space
-    const c = Math.cos(-game.shipRoll);
-    const s = Math.sin(-game.shipRoll);
-    const lx = dx * c - dy * s;
-    const ly = dx * s + dy * c;
-
-    // Central fuselage box
-    const hitBody = Math.abs(lx) < 0.58 + tr && Math.abs(ly) < 0.52 + tr;
-    // Full wing span box (matches real visual wings!)
-    const hitWing = Math.abs(lx) < spec.wingSpan + tr * 0.88 && Math.abs(ly) < 0.34 + tr * 0.78;
+    const l = toShipLocal(p);
+    if (Math.abs(l.z) > window + tr) return false;
+    const hitBody = Math.abs(l.x) < 0.58 + tr && Math.abs(l.y) < 0.52 + tr;
+    const hitWing = Math.abs(l.x) < spec.wingSpan + tr * 0.88 && Math.abs(l.y) < 0.34 + tr * 0.78;
     return hitBody || hitWing;
   }
 
@@ -718,16 +963,38 @@ import * as THREE from 'three';
     if (customPos) {
       g.position.copy(customPos);
     } else {
-      g.position.set((Math.random() - 0.5) * 20, (Math.random() - 0.5) * 10, -105 - Math.random() * 25);
+      spawnAnchor(g.position, 115 + Math.random() * 35, 36, 22);
     }
     scene.add(g);
 
+    // World-space velocity: rocks drift, comets dive at the player, hunters home in
+    const vel = new THREE.Vector3((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2);
+    const toShip = _v1.copy(ship.pos).addScaledVector(ship.fwd, ship.speed * 1.4).sub(g.position).normalize();
+    if (kind === 'comet') vel.copy(toShip).multiplyScalar(speed * 0.9).add(new THREE.Vector3(vx, vy, 0));
+    else if (kind === 'drone' || kind === 'sniper') vel.set(0, 0, 0);
+    else vel.addScaledVector(toShip, speed * 0.32);
+
     targets.push({
-      mesh: g, kind, hp, radius, points, credits, speed, vx, vy, color, canShoot, fireTimer,
+      mesh: g, kind, hp, radius, points, credits, speed, vel, color, canShoot, fireTimer,
       phase: Math.random() * Math.PI * 2,
+      ox: (Math.random() - 0.5) * 22, oy: (Math.random() - 0.5) * 12, life: 0,
       rx: (Math.random() - 0.5) * 2.2,
       ry: (Math.random() - 0.5) * 2.2,
     });
+  }
+
+  // Spawn point ahead of the ship, pulled toward the next route gate
+  function spawnAnchor(out, dist, spreadX, spreadY) {
+    _v2.copy(ship.fwd);
+    const ng = route.gates.find((gt) => !gt.done);
+    if (ng) {
+      _v3.copy(ng.pos).sub(ship.pos).normalize();
+      if (_v3.dot(ship.fwd) > -0.1) _v2.lerp(_v3, 0.5).normalize();
+    }
+    out.copy(ship.pos).addScaledVector(_v2, dist)
+      .addScaledVector(ship.right, (Math.random() - 0.5) * spreadX)
+      .addScaledVector(ship.up, (Math.random() - 0.5) * spreadY);
+    return out;
   }
 
   /* ---------- 5 Effect Capsules (Heal, Shield Dome, Overdrive, Credits x2, EMP) ---------- */
@@ -747,9 +1014,9 @@ import * as THREE from 'three';
     g.add(new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.05, 6, 20), new THREE.MeshBasicMaterial({ color: 0xffffff })));
 
     if (pos) g.position.copy(pos);
-    else g.position.set((Math.random() - 0.5) * 16, (Math.random() - 0.5) * 8, -95);
+    else spawnAnchor(g.position, 95 + Math.random() * 20, 18, 10);
     scene.add(g);
-    capsules.push({ mesh: g, ...spec, speed: 18, radius: 0.95 });
+    capsules.push({ mesh: g, ...spec, radius: 0.95 });
   }
 
   function applyCapsule(cap) {
@@ -804,40 +1071,35 @@ import * as THREE from 'three';
       g.add(ring1, ring2);
     }
 
-    g.position.set(0, 1.2, -98);
+    g.position.copy(ship.pos).addScaledVector(ship.fwd, 98);
     scene.add(g);
 
     const maxHp = 24 + game.wave * 5;
-    boss = { mesh: g, name, color, pattern, ring1, ring2, hp: maxHp, maxHp, radius: 3.3, fireTimer: 1.3, phase: 0 };
+    boss = { mesh: g, name, color, pattern, ring1, ring2, hp: maxHp, maxHp, radius: 3.3, fireTimer: 1.3, phase: 0, frame: ship.quat.clone(), vel: new THREE.Vector3() };
     showToast(T('toast.boss', { name }));
     updateHUD();
   }
 
-  /* ---------- 3D Raycast Aiming & Weapon Firing ---------- */
+  /* ---------- Fixed Guns + Soft Lock-On Along the Ship's Nose ---------- */
   function computeAimPoint() {
-    ndc.x = (game.pointerX / Math.max(1, viewW)) * 2 - 1;
-    ndc.y = -((game.pointerY / Math.max(1, viewH)) * 2 - 1);
-    raycaster.setFromCamera(ndc, camera);
-
     let bestTarget = null;
     let bestDist = Infinity;
-    const ray = raycaster.ray;
-    const tmp = new THREE.Vector3();
-
-    const candidates = boss ? [...targets, ...capsules, { mesh: boss.mesh, radius: boss.radius }] : [...targets, ...capsules];
+    const candidates = boss ? [...targets, ...capsules, boss] : [...targets, ...capsules];
     for (const c of candidates) {
-      if (c.mesh.position.z > -1.5 || c.mesh.position.z < -125) continue;
-      ray.closestPointToPoint(c.mesh.position, tmp);
-      if (tmp.distanceTo(c.mesh.position) < c.radius + 1.05) {
-        const d = camera.position.distanceTo(c.mesh.position);
-        if (d < bestDist) { bestDist = d; bestTarget = c; }
-      }
+      _v1.copy(c.mesh.position).sub(ship.pos);
+      const along = _v1.dot(ship.fwd);
+      if (along < 3 || along > 130) continue;
+      const off = _v1.addScaledVector(ship.fwd, -along).length();
+      if (off < c.radius + 1.05 + along * 0.028 && along < bestDist) { bestDist = along; bestTarget = c; }
     }
-
     game.lockedTarget = bestTarget;
     if (crosshairEl) crosshairEl.classList.toggle('is-lock', Boolean(bestTarget));
-    if (bestTarget) aimPoint.copy(bestTarget.mesh.position);
-    else ray.at(62, aimPoint);
+    if (bestTarget) {
+      aimPoint.copy(bestTarget.mesh.position);
+      if (bestTarget.vel) aimPoint.addScaledVector(bestTarget.vel, bestDist / 160);
+    } else {
+      aimPoint.copy(ship.pos).addScaledVector(ship.fwd, 70);
+    }
   }
 
   function spawnLaserBolt(startPos, dir, color, damage = 1, size = 0.11, speed = 148) {
@@ -846,7 +1108,21 @@ import * as THREE from 'three';
     mesh.position.copy(startPos);
     mesh.quaternion.setFromUnitVectors(upAxis, dir);
     scene.add(mesh);
-    lasers.push({ mesh, dir, speed, damage });
+    const vel = dir.clone().multiplyScalar(speed).addScaledVector(ship.fwd, ship.speed);
+    lasers.push({ mesh, vel, prev: startPos.clone(), age: 0, damage });
+  }
+
+  // Muzzle world positions for the current view
+  function muzzleWorld() {
+    if (game.firstPerson && muzzles.length) {
+      camera.updateMatrixWorld();
+      return muzzles.map((m) => m.gun.localToWorld(m.tip.clone()));
+    }
+    return shipMuzzles().map((m) => shipPoint(m[0], m[1], m[2]));
+  }
+
+  function kickGuns() {
+    for (const m of muzzles) { m.kick = 1; m.flash.visible = true; }
   }
 
   function firePlayerWeapons() {
@@ -854,32 +1130,32 @@ import * as THREE from 'three';
     const skin = getSkinSpec();
     const weapon = profile.weapon;
     const col = game.overdrive > 0 ? 0xffe066 : skin.laser;
+    const starts = muzzleWorld();
+    const od = game.overdrive > 0;
 
     if (weapon === 'plasma') {
-      const start = new THREE.Vector3(game.shipX, game.shipY - 0.1, -1.1);
-      const dir = aimPoint.clone().sub(start).normalize();
-      spawnLaserBolt(start, dir, col, game.overdrive > 0 ? 3 : 2, 0.24, 132);
-      if (game.overdrive > 0) {
+      const start = starts[0];
+      spawnLaserBolt(start, aimPoint.clone().sub(start).normalize(), col, od ? 3 : 2, 0.24, 132);
+      if (od) {
         for (const ox of [-0.85, 0.85]) {
-          const sp = new THREE.Vector3(game.shipX + ox, game.shipY - 0.1, -1.0);
+          const sp = shipPoint(ox, -0.1, -1.0);
           spawnLaserBolt(sp, aimPoint.clone().sub(sp).normalize(), col, 1, 0.12, 148);
         }
       }
     } else if (weapon === 'spread') {
-      const angles = game.overdrive > 0 ? [-0.14, -0.07, 0, 0.07, 0.14] : [-0.08, 0, 0.08];
-      const basePos = new THREE.Vector3(game.shipX, game.shipY - 0.1, -1.0);
+      const angles = od ? [-0.14, -0.07, 0, 0.07, 0.14] : [-0.08, 0, 0.08];
+      const basePos = starts.length > 2 ? starts[1] : shipPoint(0, -0.1, -1.0);
       const baseDir = aimPoint.clone().sub(basePos).normalize();
-      for (const a of angles) {
-        const d = baseDir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), a).normalize();
-        spawnLaserBolt(basePos, d, col, 1, 0.11, 148);
-      }
+      angles.forEach((a, i) => {
+        const sp = starts[i % starts.length];
+        const d = baseDir.clone().applyAxisAngle(ship.up, a).normalize();
+        spawnLaserBolt(sp, d, col, 1, 0.11, 148);
+      });
     } else {
-      const offsets = game.overdrive > 0 ? [-0.95, 0, 0.95] : [-0.62, 0.62];
-      for (const ox of offsets) {
-        const sp = new THREE.Vector3(game.shipX + ox, game.shipY - 0.1, -1.0);
-        spawnLaserBolt(sp, aimPoint.clone().sub(sp).normalize(), col, 1, 0.11, 148);
-      }
+      const list = od ? [...starts, shipPoint(0, -0.2, -1.2)] : starts;
+      for (const sp of list) spawnLaserBolt(sp, aimPoint.clone().sub(sp).normalize(), col, 1, 0.11, 148);
     }
+    kickGuns();
     playSound('laser');
   }
 
@@ -887,9 +1163,9 @@ import * as THREE from 'three';
     let best = null, bestD = Infinity;
     const list = boss ? [...targets, ...enemyShots, boss] : [...targets, ...enemyShots];
     for (const item of list) {
-      if (item.mesh.position.z > -2 || item.mesh.position.z < -95) continue;
+      if (aheadOfShip(item.mesh.position) < 2) continue;
       const d = dronePos.distanceTo(item.mesh.position);
-      if (d < bestD) { bestD = d; best = item; }
+      if (d < 95 && d < bestD) { bestD = d; best = item; }
     }
     if (!best) return;
     const dir = best.mesh.position.clone().sub(dronePos).normalize();
@@ -913,9 +1189,10 @@ import * as THREE from 'three';
       new THREE.TorusGeometry(1.2, 0.16, 10, 48),
       new THREE.MeshBasicMaterial({ color: 0x00ff88, transparent: true, opacity: 0.95 })
     );
-    ring.position.set(game.shipX, game.shipY, -2);
+    shipPoint(0, 0, -2, ring.position);
+    ring.quaternion.copy(ship.quat);
     scene.add(ring);
-    empRings.push({ mesh: ring, age: 0, life: 0.65 });
+    empRings.push({ mesh: ring, age: 0, life: 0.65, dir: ship.fwd.clone() });
 
     for (const t of targets) {
       spawnExplosion(t.mesh.position, t.color, 10);
@@ -996,6 +1273,137 @@ import * as THREE from 'three';
     boss = null;
   }
 
+  /* ---------- Winding Route: gates through open space ---------- */
+  function gateMaterial(color, opacity) {
+    return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, fog: false, depthWrite: false });
+  }
+
+  function addGate() {
+    const h = route.heading;
+    if (route.count > 1) {
+      // Mix gentle bends, sharp turns and climbs/dives
+      const r = Math.random();
+      const yaw = r < 0.2 ? 0 : (Math.random() < 0.5 ? -1 : 1) * (r < 0.75 ? 0.18 + Math.random() * 0.32 : 0.55 + Math.random() * 0.35);
+      h.applyAxisAngle(AX_Y, yaw);
+      const side = _v1.crossVectors(h, AX_Y).normalize();
+      h.applyAxisAngle(side, (Math.random() - 0.5) * 0.5);
+      h.y = clamp(h.y, -0.5, 0.5);
+      h.normalize();
+    }
+    const dist = route.count === 0 ? 70 : 85 + Math.random() * 40;
+    const from = route.last.clone();
+    const pos = route.last.clone().addScaledVector(h, dist);
+    route.last.copy(pos);
+    route.count += 1;
+
+    const g = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(GATE_R, 0.28, 8, 44), gateMaterial(0x7ce8ff, 0.85));
+    const inner = new THREE.Mesh(new THREE.TorusGeometry(GATE_R - 0.7, 0.06, 6, 44), gateMaterial(0xffffff, 0.5));
+    g.add(ring, inner);
+    for (let k = 0; k < 4; k++) {
+      const tick = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.4, 0.22), gateMaterial(0xffe066, 0.9));
+      const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+      tick.position.set(Math.cos(a) * GATE_R, Math.sin(a) * GATE_R, 0);
+      tick.rotation.z = a - Math.PI / 2;
+      g.add(tick);
+    }
+    g.position.copy(pos);
+    g.quaternion.setFromUnitVectors(AX_Z, h);
+    scene.add(g);
+
+    // Beacon trail from the previous gate, bent like a curve
+    const n = 9;
+    const bp = new Float32Array(n * 3);
+    const ctrl = from.clone().addScaledVector(route.prevHeading || h, dist * 0.5);
+    for (let i = 0; i < n; i++) {
+      const t = (i + 1) / (n + 1);
+      const p0 = from.clone().multiplyScalar((1 - t) * (1 - t)).addScaledVector(ctrl, 2 * (1 - t) * t).addScaledVector(pos, t * t);
+      bp[i * 3] = p0.x; bp[i * 3 + 1] = p0.y; bp[i * 3 + 2] = p0.z;
+    }
+    const bGeo = new THREE.BufferGeometry();
+    bGeo.setAttribute('position', new THREE.BufferAttribute(bp, 3));
+    const beacons = new THREE.Points(bGeo, new THREE.PointsMaterial({ color: 0x7ce8ff, size: 0.65, map: getDotTexture(), transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
+    scene.add(beacons);
+    route.prevHeading = h.clone();
+
+    route.gates.push({ mesh: g, ring, beacons, pos, dir: h.clone(), done: false, prevAlong: null, fade: 0, no: route.count });
+  }
+
+  function clearRoute() {
+    for (const gt of route.gates) { scene.remove(gt.mesh); scene.remove(gt.beacons); }
+    route.gates.length = 0;
+  }
+
+  function resetRoute(keepScore = false) {
+    clearRoute();
+    route.heading.copy(ship.fwd);
+    route.heading.y = clamp(route.heading.y, -0.5, 0.5);
+    route.heading.normalize();
+    route.prevHeading = route.heading.clone();
+    route.last.copy(ship.pos);
+    route.count = 0;
+    if (!keepScore) route.passed = 0;
+    for (let i = 0; i < 6; i++) addGate();
+  }
+
+  function updateRoute(rawDt) {
+    let next = null;
+    for (const gt of route.gates) {
+      if (gt.done) {
+        gt.fade += rawDt;
+        gt.mesh.scale.setScalar(1 + gt.fade * 0.6);
+        gt.mesh.traverse((o) => { if (o.material) o.material.opacity = Math.max(0, 0.85 - gt.fade * 0.9); });
+        continue;
+      }
+      if (!next) next = gt;
+    }
+    // Drop finished gates once they are well behind
+    while (route.gates.length && route.gates[0].done && route.gates[0].fade > 1) {
+      const old = route.gates.shift();
+      scene.remove(old.mesh);
+      scene.remove(old.beacons);
+    }
+    if (!next) { addGate(); return; }
+
+    _v1.copy(ship.pos).sub(next.pos);
+    const along = _v1.dot(next.dir);
+    if (next.prevAlong !== null && next.prevAlong < 0 && along >= 0) {
+      const radial = _v1.addScaledVector(next.dir, -along).length();
+      next.done = true;
+      if (radial < GATE_R + 0.4) {
+        route.passed += 1;
+        const pts = 300 * game.combo;
+        game.score += pts;
+        addCredits(15);
+        game.combo = Math.min(10, game.combo + 1);
+        game.comboTimer = 3.5;
+        game.focus = Math.min(100, game.focus + 15);
+        next.ring.material.color.set(0x00ff88);
+        playSound('power');
+        showToast(T('toast.gate', { n: route.passed, pts }));
+      } else {
+        next.ring.material.color.set(0xff4d6d);
+        showToast(T('toast.gateMiss'));
+      }
+      addGate();
+    }
+    next.prevAlong = along;
+
+    // Highlight the active gate, dim the rest
+    const pulse = 0.65 + Math.sin(performance.now() * 0.008) * 0.3;
+    for (const gt of route.gates) {
+      if (gt.done) continue;
+      gt.ring.material.opacity = gt === next ? pulse : 0.35;
+      gt.beacons.material.opacity = gt === next ? 0.9 : 0.35;
+    }
+
+    // Lost in open space: build a fresh route from where the pilot is heading
+    if (ship.pos.distanceTo(next.pos) > 420) {
+      resetRoute(true);
+      showToast(T('toast.newRoute'));
+    }
+  }
+
   function resetGame() {
     clearEntities();
     const spec = getShipSpec();
@@ -1022,11 +1430,18 @@ import * as THREE from 'three';
     game.spawnTimer = 0.25;
     game.capsuleTimer = 8.0;
     game.bossSpawnedWave = 0;
-    game.shipX = 0;
-    game.shipY = 0;
-    game.shipRoll = 0;
-    game.targetX = 0;
-    game.targetY = 0;
+    ship.pos.set(0, 0, 0);
+    ship.quat.identity();
+    ship.inv.identity();
+    ship.fwd.set(0, 0, -1);
+    ship.right.set(1, 0, 0);
+    ship.up.set(0, 1, 0);
+    ship.throttle = 0.5;
+    ship.speed = THREE.MathUtils.lerp(SPEED_MIN, SPEED_MAX, ship.throttle);
+    aimQ.identity();
+    camQ.identity();
+    input.mdx = 0; input.mdy = 0;
+    resetRoute();
     paused = false;
     if (shieldBubbleMesh) shieldBubbleMesh.visible = false;
     boardModal.hidden = true;
@@ -1063,6 +1478,7 @@ import * as THREE from 'three';
   async function triggerGameOver() {
     game.over = true;
     game.firing = false;
+    releaseMouse();
     if (game.score > game.best) {
       game.best = game.score;
       try { localStorage.setItem(BEST_KEY, String(game.best)); } catch {}
@@ -1075,6 +1491,48 @@ import * as THREE from 'three';
     gameOverEl.hidden = false;
     overBoardList.innerHTML = `<div class="mx-board__empty">${T('board.loading')}</div>`;
     renderBoard(overBoardList, await fetchLeaderboard());
+  }
+
+  /* ---------- Shop Icons: tiny inline SVG drawings, no image files ---------- */
+  const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+  const SHIP_SHAPES = {
+    vector: (w, h) => `<path d="M32 6 L37 26 L58 44 L55 49 L37 42 L35 52 L29 52 L27 42 L9 49 L6 44 L27 26 Z" fill="${h}" stroke="${w}" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M32 14 L34 26 L30 26 Z" fill="${w}" opacity=".9"/>
+      <rect x="27" y="50" width="3" height="6" rx="1" fill="${w}"/><rect x="34" y="50" width="3" height="6" rx="1" fill="${w}"/>`,
+    phantom: (w, h) => `<path d="M32 4 L36 24 L36 40 L28 40 L28 24 Z" fill="${h}" stroke="${w}" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="6" y="30" width="52" height="6" rx="2" fill="${h}" stroke="${w}" stroke-width="2"/>
+      <rect x="15" y="22" width="6" height="28" rx="2" fill="${h}" stroke="${w}" stroke-width="2"/>
+      <rect x="43" y="22" width="6" height="28" rx="2" fill="${h}" stroke="${w}" stroke-width="2"/>
+      <path d="M16 50 L18 58 L20 50 Z M44 50 L46 58 L48 50 Z" fill="${w}"/>`,
+    valkyrie: (w, h) => `<rect x="24" y="8" width="16" height="44" rx="4" fill="${h}" stroke="${w}" stroke-width="2"/>
+      <path d="M4 34 L24 24 L40 24 L60 34 L60 42 L4 42 Z" fill="${h}" stroke="${w}" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="32" cy="18" r="3.5" fill="${w}"/>
+      <g fill="${w}"><rect x="9" y="42" width="4" height="8" rx="1"/><rect x="20" y="42" width="4" height="8" rx="1"/><rect x="40" y="42" width="4" height="8" rx="1"/><rect x="51" y="42" width="4" height="8" rx="1"/></g>`,
+  };
+
+  function shopIcon(cat, item) {
+    const skin = cat === 'skins' ? item : getSkinSpec();
+    const w = hex(skin.wire), h = hex(skin.hull), l = hex(skin.laser);
+    let body;
+    if (cat === 'ships') body = SHIP_SHAPES[item.id](w, h);
+    else if (cat === 'skins') body = (SHIP_SHAPES[profile.ship] || SHIP_SHAPES.vector)(w, h) + `<circle cx="52" cy="12" r="3" fill="${hex(skin.spark)}"/><circle cx="10" cy="16" r="2" fill="${hex(skin.spark)}"/>`;
+    else if (item.id === 'twin') body = `<g stroke="${l}" stroke-width="4" stroke-linecap="round"><path d="M22 54 L22 14"/><path d="M42 54 L42 14"/></g>
+      <g fill="#fff"><circle cx="22" cy="12" r="3"/><circle cx="42" cy="12" r="3"/></g>
+      <rect x="16" y="48" width="12" height="10" rx="2" fill="${h}" stroke="${w}" stroke-width="2"/><rect x="36" y="48" width="12" height="10" rx="2" fill="${h}" stroke="${w}" stroke-width="2"/>`;
+    else if (item.id === 'plasma') body = `<circle cx="32" cy="28" r="13" fill="${l}" opacity=".25"/><circle cx="32" cy="28" r="8" fill="${l}"/><circle cx="29" cy="25" r="3" fill="#fff"/>
+      <ellipse cx="32" cy="28" rx="20" ry="7" fill="none" stroke="${w}" stroke-width="1.6" transform="rotate(-25 32 28)"/>
+      <rect x="27" y="46" width="10" height="13" rx="2" fill="${h}" stroke="${w}" stroke-width="2"/>`;
+    else if (item.id === 'spread') body = `<g stroke="${l}" stroke-width="3.5" stroke-linecap="round"><path d="M32 50 L12 12"/><path d="M32 50 L32 8"/><path d="M32 50 L52 12"/></g>
+      <g fill="#fff"><circle cx="12" cy="12" r="2.6"/><circle cx="32" cy="8" r="2.6"/><circle cx="52" cy="12" r="2.6"/></g>
+      <circle cx="32" cy="52" r="7" fill="${h}" stroke="${w}" stroke-width="2"/>`;
+    else if (item.id === 'drone_left') body = `<ellipse cx="32" cy="32" rx="24" ry="9" fill="none" stroke="#00ff76" stroke-width="2.4"/>
+      <path d="M32 12 L44 32 L32 52 L20 32 Z" fill="#05180d" stroke="#26ffd8" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M20 32 L44 32 M32 12 L32 52" stroke="#26ffd8" stroke-width="1.2" opacity=".7"/>`;
+    else body = `<ellipse cx="32" cy="36" rx="24" ry="9" fill="none" stroke="#ffd24c" stroke-width="2.4"/>
+      <rect x="20" y="24" width="24" height="20" rx="3" fill="#1d1606" stroke="#ffe066" stroke-width="2.2"/>
+      <rect x="29" y="6" width="6" height="20" rx="1.5" fill="#1d1606" stroke="#ffe066" stroke-width="2"/>
+      <circle cx="32" cy="34" r="4" fill="#ffe066"/>`;
+    return `<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true" focusable="false">${body}</svg>`;
   }
 
   /* ---------- Shop UI Rendering & Purchases ---------- */
@@ -1096,12 +1554,13 @@ import * as THREE from 'three';
       else if (owned) { btnLabel = T('shop.select'); }
       else if (profile.credits < item.price) { disabled = 'disabled'; }
 
-      return `<div class="mx-item${equipped ? ' is-equipped' : ''}">
-        <div>
+      return `<div class="mx-item mx-item--icon${equipped ? ' is-equipped' : ''}">
+        <div class="mx-item__icon">${shopIcon(currentShopTab, item)}</div>
+        <div class="mx-item__body">
           <div class="mx-item__top"><strong>${itemName(item)}</strong><span class="mx-item__price">${item.price ? item.price + ' ₡' : T('shop.base')}</span></div>
           <p>${itemDesc(item)}</p>
-        </div>
         <button type="button" class="mx-btn${equipped ? ' mx-btn--primary' : ''}" data-buy-cat="${currentShopTab}" data-buy-id="${item.id}" ${disabled}>${btnLabel}</button>
+        </div>
       </div>`;
     }).join('');
   }
@@ -1145,6 +1604,163 @@ import * as THREE from 'three';
 
   /* ---------- Main 60fps Loop ---------- */
   let lastFrame = performance.now();
+  const _proj = new THREE.Vector3();
+  const scr = { x: 0, y: 0, behind: false, nx: 0, ny: 0 };
+
+  function wrapAround(arr, c, box) {
+    const half = box / 2;
+    for (let i = 0; i < arr.length; i += 3) {
+      for (let k = 0; k < 3; k++) {
+        const d = arr[i + k] - c[k];
+        if (d > half) arr[i + k] -= box;
+        else if (d < -half) arr[i + k] += box;
+      }
+    }
+  }
+
+  function toScreen(p) {
+    _proj.copy(p).project(camera);
+    scr.behind = _proj.z > 1;
+    scr.nx = _proj.x;
+    scr.ny = _proj.y;
+    scr.x = (_proj.x + 1) * 0.5 * viewW;
+    scr.y = (1 - _proj.y) * 0.5 * viewH;
+    return scr;
+  }
+
+  function updateFlight(rawDt, dt) {
+    const spec = getShipSpec();
+    const agility = spec.id === 'phantom' ? 1.18 : spec.id === 'valkyrie' ? 0.86 : 1;
+
+    // 1) Aim direction: the mouse (or the touch stick) moves the aim, the camera follows it
+    let yawIn = 0, pitchIn = 0;
+    if (input.locked) {
+      yawIn = -input.mdx * MOUSE_SENS;
+      pitchIn = -input.mdy * MOUSE_SENS;
+    } else if (input.stickId !== null) {
+      yawIn = -input.stickX * 1.9 * rawDt;
+      pitchIn = -input.stickY * 1.5 * rawDt;
+    } else if (input.mouseIn && !isCoarse) {
+      // Without pointer lock the cursor offset from the centre acts as a virtual stick
+      const dz = (v) => (Math.abs(v) < 0.1 ? 0 : (v - Math.sign(v) * 0.1) / 0.9);
+      yawIn = -dz((game.pointerX / Math.max(1, viewW)) * 2 - 1) * 1.7 * rawDt;
+      pitchIn = -dz((game.pointerY / Math.max(1, viewH)) * 2 - 1) * 1.3 * rawDt;
+    }
+    input.mdx = 0;
+    input.mdy = 0;
+    if (yawIn) aimQ.multiply(_q.setFromAxisAngle(AX_Y, yawIn));
+    if (pitchIn) aimQ.multiply(_q.setFromAxisAngle(AX_X, pitchIn));
+    aimDir.set(0, 0, -1).applyQuaternion(aimQ);
+    // Keep the horizon level unless the aim is close to vertical (loops still work)
+    _v1.set(1, 0, 0).applyQuaternion(aimQ);
+    _v2.set(0, 1, 0).applyQuaternion(aimQ);
+    const aimBank = Math.atan2(-_v1.y, _v2.y);
+    const levelK = (1 - Math.min(1, Math.abs(aimDir.y) / 0.92)) * Math.min(1, rawDt * 4);
+    aimQ.multiply(_q.setFromAxisAngle(AX_Z, aimBank * levelK)).normalize();
+
+    // 2) The ship chases the aim: bank into the turn, pull the nose, a touch of rudder
+    _local.copy(aimDir).applyQuaternion(ship.inv);
+    const yawErr = Math.atan2(_local.x, -_local.z);
+    const pitchErr = Math.atan2(_local.y, Math.hypot(_local.x, _local.z));
+    const bank = Math.atan2(-ship.right.y, ship.up.y);
+    let rollRate;
+    if (input.rollL || input.rollR) {
+      rollRate = ((input.rollR ? 1 : 0) - (input.rollL ? 1 : 0)) * 3.0;
+    } else {
+      let desired = 0;
+      _v1.crossVectors(ship.fwd, AX_Y);
+      if (_v1.lengthSq() > 0.02) {
+        _v1.normalize();
+        desired = clamp(Math.asin(clamp(aimDir.dot(_v1), -1, 1)) * 2.6, -1.3, 1.3);
+      }
+      let err = desired - bank;
+      if (err > Math.PI) err -= Math.PI * 2;
+      if (err < -Math.PI) err += Math.PI * 2;
+      rollRate = clamp(err * 4.5, -3.2, 3.2);
+    }
+    const pitchRate = clamp(pitchErr * 4, -1.8, 1.8) * agility;
+    const yawRate = clamp(yawErr * 2.4, -0.85, 0.85) * agility;
+    const rdt = rawDt * (0.55 + 0.45 * game.timeScale);
+    ship.quat.multiply(_q.setFromAxisAngle(AX_X, pitchRate * rdt));
+    ship.quat.multiply(_q.setFromAxisAngle(AX_Y, -yawRate * rdt));
+    ship.quat.multiply(_q.setFromAxisAngle(AX_Z, -rollRate * rdt * agility));
+    ship.quat.normalize();
+    ship.inv.copy(ship.quat).invert();
+    ship.fwd.set(0, 0, -1).applyQuaternion(ship.quat);
+    ship.right.set(1, 0, 0).applyQuaternion(ship.quat);
+    ship.up.set(0, 1, 0).applyQuaternion(ship.quat);
+
+    // 3) Throttle
+    if (input.thrUp) ship.throttle = Math.min(1, ship.throttle + rawDt * 0.7);
+    if (input.thrDown) ship.throttle = Math.max(0, ship.throttle - rawDt * 0.7);
+    const targetSpeed = THREE.MathUtils.lerp(SPEED_MIN, SPEED_MAX, ship.throttle) * (game.overdrive > 0 ? 1.12 : 1);
+    ship.speed += (targetSpeed - ship.speed) * (1 - Math.exp(-2.2 * rawDt));
+    ship.vel.copy(ship.fwd).multiplyScalar(ship.speed * game.timeScale);
+    ship.pos.addScaledVector(ship.fwd, ship.speed * dt);
+  }
+
+  function updateCamera(rawDt) {
+    game.shake = Math.max(0, game.shake - rawDt * 2.8);
+    const shakeX = (Math.random() - 0.5) * game.shake * 0.65;
+    const shakeY = (Math.random() - 0.5) * game.shake * 0.65;
+    const targetFov = game.firstPerson ? (game.slowMo ? 68 : 74) : (game.slowMo ? 58 : 63);
+    game.curFov += (targetFov - game.curFov) * (1 - Math.exp(-8 * rawDt));
+    camera.fov = game.curFov;
+    camera.updateProjectionMatrix();
+
+    if (game.firstPerson) {
+      camera.quaternion.copy(ship.quat);
+      shipPoint(shakeX * 0.25, 0.3 + shakeY * 0.25, -0.1, camera.position);
+    } else {
+      camQ.slerp(aimQ, 1 - Math.exp(-9 * rawDt));
+      camera.quaternion.copy(camQ);
+      camera.position.set(shakeX, 2.2 + shakeY, 8.6).applyQuaternion(camQ).add(ship.pos);
+    }
+    camera.updateMatrixWorld();
+    skyGroup.position.copy(camera.position);
+    if (cockpitGroup) {
+      cockpitGroup.visible = game.firstPerson;
+      cockpitGroup.scale.x = clamp(camera.aspect / 1.7, 0.5, 1);
+    }
+  }
+
+  function updateFlightHud() {
+    // Gun reticle: where the nose (or the soft lock) points
+    if (crosshairEl) {
+      toScreen(game.lockedTarget ? aimPoint : shipPoint(0, 0, -120, _v1));
+      crosshairEl.style.left = `${scr.x}px`;
+      crosshairEl.style.top = `${scr.y}px`;
+    }
+    // Mouse-aim circle: where the pilot wants to fly
+    if (hud.aim) {
+      toScreen(_v1.copy(ship.pos).addScaledVector(aimDir, 150));
+      hud.aim.style.transform = `translate(${scr.x}px, ${scr.y}px)`;
+      hud.aim.hidden = scr.behind;
+    }
+    // Next gate: bracket on screen or an arrow on the edge
+    const ng = route.gates.find((gt) => !gt.done);
+    if (hud.gate && ng) {
+      toScreen(ng.pos);
+      let nx = scr.nx, ny = scr.ny;
+      if (scr.behind) { nx = -nx; ny = -ny; }
+      const on = !scr.behind && Math.abs(nx) < 0.92 && Math.abs(ny) < 0.86;
+      if (!on) {
+        if (Math.abs(nx) < 0.01 && Math.abs(ny) < 0.01) ny = -1;
+        const m = Math.max(Math.abs(nx) / 0.9, Math.abs(ny) / 0.68);
+        nx /= m; ny /= m;
+      }
+      const x = (nx + 1) * 0.5 * viewW;
+      const y = (1 - ny) * 0.5 * viewH;
+      hud.gate.style.transform = `translate(${x}px, ${y}px)`;
+      hud.gate.classList.toggle('is-off', !on);
+      hud.gateArrow.style.transform = `rotate(${Math.atan2(-ny, nx)}rad)`;
+      hud.gateDist.textContent = T('gateDist', { d: Math.round(ship.pos.distanceTo(ng.pos) * 10) });
+    }
+    if (hud.speed) hud.speed.textContent = String(Math.round(ship.speed * 10));
+    if (hud.thr) hud.thr.style.width = `${Math.round(ship.throttle * 100)}%`;
+    if (hud.gates) hud.gates.textContent = String(route.passed);
+    if (hud.lockHint) hud.lockHint.hidden = isCoarse || input.locked || paused || game.over || !supportsLock;
+  }
 
   function tick(now) {
     if (!running) return;
@@ -1154,7 +1770,7 @@ import * as THREE from 'three';
     lastFrame = now;
     if (paused) return;
 
-    // Smooth Bullet Time with Hysteresis (Fixes Shift Jitter 2a!)
+    // Smooth Bullet Time with Hysteresis
     if (game.focusExhausted && game.focus >= 25) game.focusExhausted = false;
     if (!game.over && game.shiftHeld && !game.focusExhausted && game.focus > 0) {
       game.slowMo = true;
@@ -1173,6 +1789,7 @@ import * as THREE from 'three';
     const dt = rawDt * game.timeScale;
 
     renderMatrixRain(game.timeScale);
+    const spec = getShipSpec();
 
     if (!game.over) {
       game.elapsed += dt;
@@ -1200,39 +1817,27 @@ import * as THREE from 'three';
       if (game.credits2x > 0) game.credits2x = Math.max(0, game.credits2x - rawDt);
       if (game.invuln > 0) game.invuln = Math.max(0, game.invuln - rawDt);
 
-      // Pure Cursor Flight
-      const nx = (game.pointerX / Math.max(1, viewW)) * 2 - 1;
-      const ny = -((game.pointerY / Math.max(1, viewH)) * 2 - 1);
-      game.targetX = clamp(nx * 9.8, -9.4, 9.4);
-      game.targetY = clamp(ny * 5.6, -4.6, 5.2);
-
-      const prevX = game.shipX;
-      const ease = 1 - Math.exp(-15 * rawDt);
-      game.shipX += (game.targetX - game.shipX) * ease;
-      game.shipY += (game.targetY - game.shipY) * ease;
-      const velX = (game.shipX - prevX) / Math.max(rawDt, 0.008);
-      game.shipRoll = clamp(-velX * 0.042, -0.62, 0.62);
-
+      updateFlight(rawDt, dt);
+      updateRoute(rawDt);
       computeAimPoint();
 
       shipGroup.visible = !game.firstPerson && (game.invuln <= 0 || Math.floor(now / 70) % 2 === 0);
-      shipGroup.position.set(game.shipX, game.shipY, 0);
-      shipGroup.lookAt(aimPoint);
-      shipGroup.rotateZ(game.shipRoll);
+      shipGroup.position.copy(ship.pos);
+      shipGroup.quaternion.copy(ship.quat);
 
       if (shieldBubbleMesh && shieldBubbleMesh.visible) {
         shieldBubbleMesh.rotation.y += rawDt * 1.4;
       }
 
-      const thrustScale = 0.85 + Math.sin(now * 0.03) * 0.25 + (game.slowMo ? 0.55 : 0);
+      const thrustScale = 0.55 + ship.throttle * 0.7 + Math.sin(now * 0.03) * 0.2 + (game.slowMo ? 0.55 : 0);
       for (const eng of engineGlows) eng.scale.set(1, 1, thrustScale);
 
-      // Update Autonomous Drones & Auto-Fire
-      const spec = getShipSpec();
+      // Autonomous Drones & Auto-Fire (they fly in formation on the wings)
       if (droneLeftMesh) {
         droneLeftMesh.visible = !game.firstPerson;
-        droneLeftMesh.position.set(game.shipX - spec.wingSpan - 0.85, game.shipY + Math.sin(now * 0.004) * 0.35, 0.3);
-        droneLeftMesh.rotation.y += rawDt * 2.5;
+        shipPoint(-spec.wingSpan - 0.85, Math.sin(now * 0.004) * 0.35, 0.3, droneLeftMesh.position);
+        droneLeftMesh.quaternion.copy(ship.quat);
+        droneLeftMesh.rotateY(now * 0.0025);
         game.droneCooldownL -= rawDt;
         if (game.droneCooldownL <= 0) {
           game.droneCooldownL = 0.52;
@@ -1241,8 +1846,9 @@ import * as THREE from 'three';
       }
       if (turretRightMesh) {
         turretRightMesh.visible = !game.firstPerson;
-        turretRightMesh.position.set(game.shipX + spec.wingSpan + 0.85, game.shipY + Math.cos(now * 0.004) * 0.35, 0.3);
-        turretRightMesh.rotation.z -= rawDt * 2.8;
+        shipPoint(spec.wingSpan + 0.85, Math.cos(now * 0.004) * 0.35, 0.3, turretRightMesh.position);
+        turretRightMesh.quaternion.copy(ship.quat);
+        turretRightMesh.rotateZ(-now * 0.0028);
         game.droneCooldownR -= rawDt;
         if (game.droneCooldownR <= 0) {
           game.droneCooldownR = 0.38;
@@ -1271,54 +1877,41 @@ import * as THREE from 'three';
       }
     }
 
-    // Smooth Camera FOV & Chase
-    game.shake = Math.max(0, game.shake - rawDt * 2.8);
-    const shakeX = (Math.random() - 0.5) * game.shake * 0.65;
-    const shakeY = (Math.random() - 0.5) * game.shake * 0.65;
-    const targetFov = game.firstPerson ? (game.slowMo ? 68 : 74) : (game.slowMo ? 58 : 63);
-    game.curFov += (targetFov - game.curFov) * (1 - Math.exp(-8 * rawDt));
+    updateCamera(rawDt);
 
+    // Cockpit guns: recoil and muzzle flash
+    for (const m of muzzles) {
+      m.kick = Math.max(0, m.kick - rawDt * 11);
+      m.gun.position.z = m.baseZ + m.kick * 0.09;
+      m.flash.visible = game.firstPerson && m.kick > 0.4;
+      if (m.flash.visible) m.flash.scale.setScalar(0.7 + Math.random() * 0.6);
+    }
     if (game.firstPerson) {
-      camera.position.set(game.shipX + shakeX, game.shipY + 0.15 + shakeY, -0.2);
-      camera.lookAt(game.shipX * 1.04, game.shipY * 1.04, -55);
-    } else {
-      camera.position.set(game.shipX * 0.45 + shakeX, game.shipY * 0.4 + 2.1 + shakeY, 7.2);
-      camera.lookAt(game.shipX * 0.72, game.shipY * 0.72, -32);
+      cockpitTimer -= rawDt;
+      if (cockpitTimer <= 0) { cockpitTimer = 0.12; drawCockpitScreen(); }
     }
-    camera.fov = game.curFov;
-    camera.updateProjectionMatrix();
 
-    // Update Starfield, 3D Snowflakes & Cyber-Grids
-    const worldSpeed = (38 + game.wave * 3.5) * game.timeScale;
-    const sArr = starGeo.attributes.position.array;
-    for (let i = 0; i < sArr.length; i += 3) {
-      sArr[i + 2] += worldSpeed * rawDt;
-      if (sArr[i + 2] > 12) { sArr[i + 2] = -125; sArr[i] = (Math.random() - 0.5) * 62; sArr[i + 1] = (Math.random() - 0.5) * 34; }
-    }
+    // Stars and snow are fixed in the world and wrap around the ship
+    const c = [ship.pos.x, ship.pos.y, ship.pos.z];
+    wrapAround(starGeo.attributes.position.array, c, STAR_BOX);
     starGeo.attributes.position.needsUpdate = true;
-
     const snArr = snowGeo.attributes.position.array;
     for (let i = 0; i < snArr.length; i += 3) {
-      snArr[i + 2] += (worldSpeed * 0.45) * rawDt;
       snArr[i + 1] -= 2.4 * dt;
       snArr[i] += Math.sin(now * 0.001 + i) * 0.6 * dt;
-      if (snArr[i + 2] > 10 || snArr[i + 1] < -14) {
-        snArr[i + 2] = -105;
-        snArr[i] = (Math.random() - 0.5) * 44;
-        snArr[i + 1] = 12 + Math.random() * 8;
-      }
     }
+    wrapAround(snArr, c, SNOW_BOX);
     snowGeo.attributes.position.needsUpdate = true;
 
-    const gridScroll = ((now * 0.001 * worldSpeed * 0.4) % 2.5);
-    gridFloor.position.z = -52 + gridScroll;
-    gridCeil.position.z = -52 + gridScroll;
+    const hitWin = 1.3 + (ship.speed + 30) * dt * 0.6;
 
     // Step Lasers
     for (let i = lasers.length - 1; i >= 0; i--) {
       const l = lasers[i];
-      l.mesh.position.addScaledVector(l.dir, l.speed * rawDt);
-      if (l.mesh.position.z < -135 || Math.abs(l.mesh.position.x) > 85 || Math.abs(l.mesh.position.y) > 60) {
+      l.age += rawDt;
+      l.prev.copy(l.mesh.position);
+      l.mesh.position.addScaledVector(l.vel, rawDt);
+      if (l.age > 1.1) {
         scene.remove(l.mesh);
         lasers.splice(i, 1);
       }
@@ -1326,62 +1919,54 @@ import * as THREE from 'three';
 
     // Step Effect Capsules (collect by flying into them OR shooting them!)
     for (let i = capsules.length - 1; i >= 0; i--) {
-      const c = capsules[i];
-      c.mesh.position.z += c.speed * dt;
-      c.mesh.rotation.y += 2.5 * rawDt;
-      c.mesh.rotation.x += 1.4 * rawDt;
+      const cp = capsules[i];
+      cp.mesh.rotation.y += 2.5 * rawDt;
+      cp.mesh.rotation.x += 1.4 * rawDt;
 
       let picked = false;
       for (let j = lasers.length - 1; j >= 0; j--) {
-        if (lasers[j].mesh.position.distanceTo(c.mesh.position) < c.radius + 0.65) {
+        if (segHit(lasers[j].prev, lasers[j].mesh.position, cp.mesh.position, cp.radius + 0.65)) {
           scene.remove(lasers[j].mesh);
           lasers.splice(j, 1);
           picked = true;
           break;
         }
       }
-      if (!picked && !game.over && Math.abs(c.mesh.position.z) < 1.5 && hitsShip(c.mesh.position.x, c.mesh.position.y, c.radius)) {
-        picked = true;
-      }
+      if (!picked && !game.over && hitsShip(cp.mesh.position, cp.radius, hitWin)) picked = true;
       if (picked) {
-        spawnExplosion(c.mesh.position, c.color, 14);
-        scene.remove(c.mesh);
+        spawnExplosion(cp.mesh.position, cp.color, 14);
+        scene.remove(cp.mesh);
         capsules.splice(i, 1);
-        applyCapsule(c);
+        applyCapsule(cp);
         continue;
       }
-      if (c.mesh.position.z > 14) {
-        scene.remove(c.mesh);
+      if (aheadOfShip(cp.mesh.position) < -25 || cp.mesh.position.distanceToSquared(ship.pos) > 260 * 260) {
+        scene.remove(cp.mesh);
         capsules.splice(i, 1);
       }
     }
 
-    // Step Boss
+    // Step Boss: it paces the pilot from a slowly turning frame, so you have to turn to face it
     if (boss) {
       boss.phase += dt;
-      boss.mesh.position.z += ((-32 - boss.mesh.position.z) * Math.min(1, dt * 1.4));
-      boss.mesh.position.x = Math.sin(boss.phase * 0.9) * 6.8;
-      boss.mesh.position.y = 0.8 + Math.cos(boss.phase * 1.2) * 2.5;
+      boss.frame.slerp(ship.quat, Math.min(1, dt * 0.45));
+      _v1.set(Math.sin(boss.phase * 0.9) * 6.8, 0.8 + Math.cos(boss.phase * 1.2) * 2.5, -36).applyQuaternion(boss.frame).add(ship.pos);
+      _v2.copy(boss.mesh.position);
+      boss.mesh.position.lerp(_v1, Math.min(1, dt * 1.4));
+      if (dt > 0) boss.vel.subVectors(boss.mesh.position, _v2).divideScalar(dt);
       boss.ring1.rotation.z += dt * 1.6;
       boss.ring2.rotation.y -= dt * 1.9;
 
       boss.fireTimer -= dt;
       if (!game.over && boss.fireTimer <= 0) {
         boss.fireTimer = Math.max(0.85, 1.75 - game.wave * 0.06);
-        const baseDir = new THREE.Vector3(game.shipX, game.shipY, 0).sub(boss.mesh.position).normalize();
         const angles = boss.pattern === 'fan' ? [-0.18, 0, 0.18] : boss.pattern === 'double' ? [-0.09, 0.09] : [0];
-        for (const a of angles) {
-          const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 0), new THREE.MeshBasicMaterial({ color: boss.color }));
-          orb.position.copy(boss.mesh.position);
-          const d = baseDir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), a).normalize();
-          scene.add(orb);
-          enemyShots.push({ mesh: orb, dir: d, speed: 25 + game.wave * 1.4, color: boss.color });
-        }
+        for (const a of angles) spawnEnemyShot(boss.mesh.position, boss.color, 25 + game.wave * 1.4, new THREE.IcosahedronGeometry(0.55, 0), a);
       }
 
       for (let j = lasers.length - 1; j >= 0; j--) {
         const l = lasers[j];
-        if (l.mesh.position.distanceTo(boss.mesh.position) < boss.radius + 0.75) {
+        if (segHit(l.prev, l.mesh.position, boss.mesh.position, boss.radius + 0.75)) {
           scene.remove(l.mesh);
           lasers.splice(j, 1);
           boss.hp -= l.damage;
@@ -1394,13 +1979,14 @@ import * as THREE from 'three';
     // Step Enemy Shots
     for (let i = enemyShots.length - 1; i >= 0; i--) {
       const es = enemyShots[i];
-      es.mesh.position.addScaledVector(es.dir, es.speed * dt);
+      es.age += dt;
+      es.mesh.position.addScaledVector(es.vel, dt);
       es.mesh.rotation.x += 4 * dt;
       es.mesh.rotation.y += 4 * dt;
 
       let shotDown = false;
       for (let j = lasers.length - 1; j >= 0; j--) {
-        if (lasers[j].mesh.position.distanceTo(es.mesh.position) < 1.15) {
+        if (segHit(lasers[j].prev, lasers[j].mesh.position, es.mesh.position, 1.15)) {
           scene.remove(lasers[j].mesh);
           lasers.splice(j, 1);
           shotDown = true;
@@ -1416,14 +2002,14 @@ import * as THREE from 'three';
         continue;
       }
 
-      if (!game.over && Math.abs(es.mesh.position.z) < 1.4 && hitsShip(es.mesh.position.x, es.mesh.position.y, 0.55)) {
+      if (!game.over && hitsShip(es.mesh.position, 0.55, hitWin)) {
         scene.remove(es.mesh);
         enemyShots.splice(i, 1);
         damagePlayer(T('toast.enemyHit'));
         continue;
       }
 
-      if (es.mesh.position.z > 12) {
+      if (es.age > 6 || aheadOfShip(es.mesh.position) < -20) {
         scene.remove(es.mesh);
         enemyShots.splice(i, 1);
       }
@@ -1433,16 +2019,18 @@ import * as THREE from 'three';
     for (let i = targets.length - 1; i >= 0; i--) {
       const t = targets[i];
       t.phase += dt;
-      if (t.kind === 'drone') {
-        t.mesh.position.x += Math.sin(t.phase * 2.4) * 5.2 * dt;
-        t.mesh.position.z += t.speed * dt;
-      } else if (t.kind === 'sniper' && t.mesh.position.z > -44) {
-        t.mesh.position.z += t.speed * 0.25 * dt;
-      } else {
-        t.mesh.position.z += t.speed * dt;
-        t.mesh.position.x += t.vx * dt;
-        t.mesh.position.y += t.vy * dt;
+      t.life += dt;
+      if (t.kind === 'drone' && t.life < 12) {
+        // Hunters weave toward a point just ahead of the pilot
+        _v1.copy(ship.pos).addScaledVector(ship.fwd, 10).addScaledVector(ship.right, Math.sin(t.phase * 2.4) * 5).sub(t.mesh.position);
+        _v1.normalize().multiplyScalar(t.speed * 0.9);
+        t.vel.lerp(_v1, Math.min(1, dt * 1.6));
+      } else if (t.kind === 'sniper' && t.life < 10) {
+        // Snipers keep station ahead of the pilot and shoot
+        _v1.copy(ship.pos).addScaledVector(ship.fwd, 46).addScaledVector(ship.right, t.ox).addScaledVector(ship.up, t.oy).sub(t.mesh.position);
+        t.vel.copy(ship.fwd).multiplyScalar(ship.speed).addScaledVector(_v1, 1.1);
       }
+      t.mesh.position.addScaledVector(t.vel, dt);
       if (t.kind === 'mine') {
         const pulse = 1 + Math.sin(t.phase * 6) * 0.16;
         t.mesh.scale.setScalar(pulse);
@@ -1450,23 +2038,21 @@ import * as THREE from 'three';
       t.mesh.rotation.x += t.rx * dt;
       t.mesh.rotation.y += t.ry * dt;
 
-      if (t.canShoot && !game.over && t.mesh.position.z < -8 && t.mesh.position.z > -85) {
-        t.fireTimer -= dt;
-        if (t.fireTimer <= 0) {
-          t.fireTimer = t.kind === 'sniper' ? 1.5 : 2.1;
-          const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), new THREE.MeshBasicMaterial({ color: t.color }));
-          orb.position.copy(t.mesh.position);
-          const dir = new THREE.Vector3(game.shipX, game.shipY, 0).sub(t.mesh.position).normalize();
-          scene.add(orb);
-          enemyShots.push({ mesh: orb, dir, speed: t.kind === 'sniper' ? 36 : 26, color: t.color });
+      if (t.canShoot && !game.over) {
+        const a = aheadOfShip(t.mesh.position);
+        if (a > 8 && a < 90) {
+          t.fireTimer -= dt;
+          if (t.fireTimer <= 0) {
+            t.fireTimer = t.kind === 'sniper' ? 1.5 : 2.1;
+            spawnEnemyShot(t.mesh.position, t.color, t.kind === 'sniper' ? 36 : 26, new THREE.OctahedronGeometry(0.42, 0));
+          }
         }
       }
 
       let destroyed = false;
       for (let j = lasers.length - 1; j >= 0; j--) {
         const l = lasers[j];
-        const hitR = t.radius + 0.72;
-        if (l.mesh.position.distanceToSquared(t.mesh.position) < hitR * hitR) {
+        if (segHit(l.prev, l.mesh.position, t.mesh.position, t.radius + 0.72)) {
           scene.remove(l.mesh);
           lasers.splice(j, 1);
           t.hp -= l.damage;
@@ -1482,8 +2068,8 @@ import * as THREE from 'three';
         targets.splice(i, 1);
 
         if (t.kind === 'splitter') {
-          spawnTarget('asteroid', pos.clone().add(new THREE.Vector3(-1.1, 0.3, 0)));
-          spawnTarget('asteroid', pos.clone().add(new THREE.Vector3(1.1, -0.3, 0)));
+          spawnTarget('asteroid', pos.clone().addScaledVector(ship.right, -1.1).addScaledVector(ship.up, 0.3));
+          spawnTarget('asteroid', pos.clone().addScaledVector(ship.right, 1.1).addScaledVector(ship.up, -0.3));
         }
         if (Math.random() < 0.08) spawnCapsule(pos);
 
@@ -1498,8 +2084,7 @@ import * as THREE from 'three';
         continue;
       }
 
-      // Accurate Wing + Fuselage Collision Check
-      if (!game.over && Math.abs(t.mesh.position.z) < 1.5 && hitsShip(t.mesh.position.x, t.mesh.position.y, t.radius)) {
+      if (!game.over && hitsShip(t.mesh.position, t.radius, hitWin)) {
         spawnExplosion(t.mesh.position, t.color, 16);
         scene.remove(t.mesh);
         targets.splice(i, 1);
@@ -1507,7 +2092,7 @@ import * as THREE from 'three';
         continue;
       }
 
-      if (t.mesh.position.z > 14) {
+      if (aheadOfShip(t.mesh.position) < -25 || t.life > 30 || t.mesh.position.distanceToSquared(ship.pos) > 280 * 280) {
         scene.remove(t.mesh);
         targets.splice(i, 1);
       }
@@ -1521,7 +2106,7 @@ import * as THREE from 'three';
       else {
         const p = r.age / r.life;
         r.mesh.scale.setScalar(1 + p * 22);
-        r.mesh.position.z -= rawDt * 45;
+        r.mesh.position.addScaledVector(r.dir, rawDt * 45);
         r.mesh.material.opacity = (1 - p) * 0.9;
       }
     }
@@ -1542,8 +2127,78 @@ import * as THREE from 'three';
     }
 
     updateHUD();
+    updateFlightHud();
     renderer.render(scene, camera);
   }
+
+  function spawnEnemyShot(from, color, speed, geo, spin = 0) {
+    const orb = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color }));
+    orb.position.copy(from);
+    // Lead the moving pilot a little
+    const dist = from.distanceTo(ship.pos);
+    const lead = (ship.speed * dist) / (speed + ship.speed + 1) * 0.8;
+    _v1.copy(ship.pos).addScaledVector(ship.fwd, lead).sub(from).normalize();
+    if (spin) _v1.applyAxisAngle(ship.up, spin);
+    scene.add(orb);
+    enemyShots.push({ mesh: orb, vel: _v1.clone().multiplyScalar(speed), color, age: 0 });
+  }
+
+  /* ---------- Flight HUD (aim circle, gate marker, speed panel, touch stick) ---------- */
+  const supportsLock = 'requestPointerLock' in webglCanvas && !isCoarse;
+  const hud = {};
+  function buildFlightHud() {
+    const make = (cls, html, parent = overlay) => {
+      const el = document.createElement('div');
+      el.className = cls;
+      el.setAttribute('aria-hidden', 'true');
+      if (html) el.innerHTML = html;
+      parent.appendChild(el);
+      return el;
+    };
+    hud.aim = make('mx-aim');
+    hud.gate = make('mx-gate', '<i class="mx-gate__ring"></i><i class="mx-gate__arrow"></i><b></b>');
+    hud.gateArrow = hud.gate.querySelector('.mx-gate__arrow');
+    hud.gateDist = hud.gate.querySelector('b');
+    const panel = make('mx-flight', `
+      <div><small>${T('hud.speed')}</small><strong>0</strong><span class="mx-meter mx-meter--cyan"><b></b></span></div>
+      <div><small>${T('hud.gates')}</small><strong>0</strong></div>
+      <p>${T(isCoarse ? 'flightHelpTouch' : 'flightHelp')}</p>`);
+    const strongs = panel.querySelectorAll('strong');
+    hud.speed = strongs[0];
+    hud.gates = strongs[1];
+    hud.thr = panel.querySelector('.mx-meter b');
+    hud.lockHint = make('mx-lockhint', T('lockHint'));
+    hud.lockHint.hidden = true;
+    hud.stick = make('mx-stick', '<i></i>');
+    hud.stickKnob = hud.stick.querySelector('i');
+    hud.stick.hidden = true;
+  }
+  buildFlightHud();
+
+  function releaseMouse() {
+    if (document.pointerLockElement === webglCanvas) {
+      input.unlockQuiet = true;
+      document.exitPointerLock();
+    }
+  }
+
+  function grabMouse() {
+    if (!supportsLock || input.locked || !running || paused || game.over) return;
+    try {
+      const r = webglCanvas.requestPointerLock();
+      if (r && typeof r.catch === 'function') r.catch(() => {});
+    } catch {}
+  }
+
+  document.addEventListener('pointerlockchange', () => {
+    const was = input.locked;
+    input.locked = document.pointerLockElement === webglCanvas;
+    if (was && !input.locked) {
+      // Esc in pointer lock only releases the mouse: treat it as a pause
+      if (!input.unlockQuiet && running && !paused && !game.over) openPauseModal();
+      input.unlockQuiet = false;
+    }
+  });
 
   /* ---------- Modals & Lifecycle ---------- */
   function openMatrixGame() {
@@ -1559,6 +2214,7 @@ import * as THREE from 'three';
     running = true;
     lastFrame = performance.now();
     rafId = requestAnimationFrame(tick);
+    if (isCoarse) setTimeout(() => showToast(T('toast.touchHelp')), 1700);
   }
 
   function closeMatrixGame() {
@@ -1568,6 +2224,9 @@ import * as THREE from 'three';
     game.firing = false;
     game.shiftHeld = false;
     game.spaceHeld = false;
+    Object.assign(input, { rollL: false, rollR: false, thrUp: false, thrDown: false, stickId: null, fireId: null, stickX: 0, stickY: 0 });
+    if (hud.stick) hud.stick.hidden = true;
+    releaseMouse();
     overlay.classList.remove('is-open');
     overlay.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('is-matrix-active');
@@ -1577,6 +2236,8 @@ import * as THREE from 'three';
   function toggleCamera() {
     game.firstPerson = !game.firstPerson;
     camBtn.textContent = T(game.firstPerson ? 'btn.cam1' : 'btn.cam3');
+    cockpitTimer = 0;
+    camQ.copy(game.firstPerson ? ship.quat : aimQ);
     showToast(T(game.firstPerson ? 'toast.view1' : 'toast.view3'));
   }
 
@@ -1588,6 +2249,7 @@ import * as THREE from 'three';
   function openShopModal() {
     if (!running) return;
     paused = true;
+    releaseMouse();
     boardModal.hidden = true;
     shopModal.hidden = false;
     renderShop();
@@ -1601,6 +2263,7 @@ import * as THREE from 'three';
   async function openBoardModal() {
     if (!running || game.over) return;
     paused = true;
+    releaseMouse();
     shopModal.hidden = true;
     boardModal.hidden = false;
     hudBoardList.innerHTML = `<div class="mx-board__empty">${T('board.loading')}</div>`;
@@ -1632,6 +2295,7 @@ import * as THREE from 'three';
     if (!running || game.over) return;
     paused = true;
     game.firing = false;
+    releaseMouse();
     if (pauseModal) pauseModal.hidden = false;
   }
 
@@ -1643,21 +2307,26 @@ import * as THREE from 'three';
     }
   }
 
-  /* ---------- Event Wiring (Pure Cursor + Space/Shift/E/B/V/Esc) ---------- */
+  /* ---------- Event Wiring: mouse-aim + W/S throttle, A/D roll, Space/Shift/E/B/V/Esc ---------- */
   launchBtn.addEventListener('click', openMatrixGame);
   exitBtn.addEventListener('click', closeMatrixGame);
   backBtn.addEventListener('click', closeMatrixGame);
-  if (resumeBtn) resumeBtn.addEventListener('click', closePauseModal);
+  if (resumeBtn) resumeBtn.addEventListener('click', () => { closePauseModal(); grabMouse(); });
   if (pauseExitBtn) pauseExitBtn.addEventListener('click', closeMatrixGame);
   restartBtn.addEventListener('click', resetGame);
   camBtn.addEventListener('click', toggleCamera);
   muteBtn.addEventListener('click', toggleMute);
   if (shopBtn) shopBtn.addEventListener('click', openShopModal);
-  if (shopCloseBtn) shopCloseBtn.addEventListener('click', closeShopModal);
+  if (shopCloseBtn) shopCloseBtn.addEventListener('click', () => { closeShopModal(); grabMouse(); });
   if (boardBtn) boardBtn.addEventListener('click', openBoardModal);
-  if (boardCloseBtn) boardCloseBtn.addEventListener('click', closeBoardModal);
+  if (boardCloseBtn) boardCloseBtn.addEventListener('click', () => { closeBoardModal(); grabMouse(); });
 
   window.addEventListener('resize', () => { if (running) resizeGame(); });
+
+  const FLIGHT_KEYS = {
+    KeyW: 'thrUp', ArrowUp: 'thrUp', KeyS: 'thrDown', ArrowDown: 'thrDown',
+    KeyA: 'rollL', ArrowLeft: 'rollL', KeyD: 'rollR', ArrowRight: 'rollR',
+  };
 
   window.addEventListener('keydown', (e) => {
     if (!running) return;
@@ -1677,6 +2346,7 @@ import * as THREE from 'three';
       }
       return;
     }
+    if (FLIGHT_KEYS[e.code]) { e.preventDefault(); input[FLIGHT_KEYS[e.code]] = true; return; }
     if (e.code === 'KeyB') {
       if (shopModal.hidden) openShopModal();
       else closeShopModal();
@@ -1690,35 +2360,96 @@ import * as THREE from 'three';
   });
 
   window.addEventListener('keyup', (e) => {
+    if (FLIGHT_KEYS[e.code]) input[FLIGHT_KEYS[e.code]] = false;
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') game.shiftHeld = false;
     if (e.code === 'Space') game.spaceHeld = false;
   });
 
-  webglCanvas.addEventListener('contextmenu', (e) => { e.preventDefault(); triggerEmpPulse(); });
+  window.addEventListener('blur', () => {
+    Object.assign(input, { rollL: false, rollR: false, thrUp: false, thrDown: false });
+    game.firing = false;
+    game.spaceHeld = false;
+    game.shiftHeld = false;
+  });
+
+  webglCanvas.addEventListener('contextmenu', (e) => { e.preventDefault(); });
+
+  // Mouse: with pointer lock the movement turns the aim; without it the cursor works as a stick
+  document.addEventListener('mousemove', (e) => {
+    if (!running || !input.locked) return;
+    input.mdx += e.movementX || 0;
+    input.mdy += e.movementY || 0;
+  });
 
   webglCanvas.addEventListener('pointermove', (e) => {
     if (!running) return;
-    const yOff = e.pointerType === 'touch' ? -54 : 0;
-    game.pointerX = e.clientX;
-    game.pointerY = Math.max(40, e.clientY + yOff);
-    if (crosshairEl) {
-      crosshairEl.style.left = `${game.pointerX}px`;
-      crosshairEl.style.top = `${game.pointerY}px`;
+    if (e.pointerType === 'touch') {
+      if (e.pointerId === input.stickId) {
+        const dx = e.clientX - input.stickOX;
+        const dy = e.clientY - input.stickOY;
+        const len = Math.hypot(dx, dy);
+        const k = len > 56 ? 56 / len : 1;
+        input.stickX = (dx * k) / 56;
+        input.stickY = (dy * k) / 56;
+        if (hud.stickKnob) hud.stickKnob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+      }
+      return;
     }
+    input.mouseIn = true;
+    game.pointerX = e.clientX;
+    game.pointerY = e.clientY;
   });
+
+  webglCanvas.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') input.mouseIn = false; });
 
   webglCanvas.addEventListener('pointerdown', (e) => {
     if (!running || game.over || paused) return;
-    if (e.button === 2) { triggerEmpPulse(); return; }
-    const yOff = e.pointerType === 'touch' ? -54 : 0;
-    game.pointerX = e.clientX;
-    game.pointerY = Math.max(40, e.clientY + yOff);
-    game.firing = true;
     ensureAudio();
+    if (e.pointerType === 'touch') {
+      e.preventDefault();
+      // Left half: flight stick, right half: fire
+      if (e.clientX < viewW * 0.5 && input.stickId === null) {
+        input.stickId = e.pointerId;
+        input.stickOX = e.clientX;
+        input.stickOY = e.clientY;
+        input.stickX = 0;
+        input.stickY = 0;
+        if (hud.stick) {
+          hud.stick.hidden = false;
+          hud.stick.style.left = `${e.clientX}px`;
+          hud.stick.style.top = `${e.clientY}px`;
+          hud.stickKnob.style.transform = 'translate(0, 0)';
+        }
+      } else if (input.fireId === null) {
+        input.fireId = e.pointerId;
+        game.firing = true;
+      }
+      try { webglCanvas.setPointerCapture(e.pointerId); } catch {}
+      return;
+    }
+    if (e.button === 2) { triggerEmpPulse(); return; }
+    if (supportsLock && !input.locked) grabMouse();
+    game.firing = true;
   });
 
-  window.addEventListener('pointerup', () => { game.firing = false; });
-  window.addEventListener('pointercancel', () => { game.firing = false; });
+  const endPointer = (e) => {
+    if (e.pointerType === 'touch') {
+      if (e.pointerId === input.stickId) {
+        input.stickId = null;
+        input.stickX = 0;
+        input.stickY = 0;
+        if (hud.stick) hud.stick.hidden = true;
+      }
+      if (e.pointerId === input.fireId) {
+        input.fireId = null;
+        game.firing = false;
+      }
+      return;
+    }
+    game.firing = false;
+  };
+  window.addEventListener('pointerup', endPointer);
+  window.addEventListener('pointercancel', endPointer);
 
   // Mobile Touch Focus (Hold for Bullet Time) & EMP buttons
   if (touchFocusBtn) {
