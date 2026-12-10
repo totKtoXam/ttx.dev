@@ -32,7 +32,8 @@ CREATE TABLE IF NOT EXISTS leaderboard (
   kills INTEGER NOT NULL DEFAULT 0,
   wave INTEGER NOT NULL DEFAULT 1,
   country TEXT DEFAULT '',
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  game TEXT NOT NULL DEFAULT 'matrix'   -- matrix | elf
 );
 
 CREATE INDEX IF NOT EXISTS idx_leaderboard_score

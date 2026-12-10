@@ -1132,8 +1132,17 @@ async function ensureLeaderboardTable(db) {
        ON leaderboard (score DESC, kills DESC, created_at ASC)`
     )
     .run();
+  // Колонка game разделяет рейтинги игр (matrix, elf). На старой таблице добавляется один раз.
+  try {
+    await db.prepare(`ALTER TABLE leaderboard ADD COLUMN game TEXT NOT NULL DEFAULT 'matrix'`).run();
+  } catch (e) {
+    // колонка уже есть
+  }
   leaderboardReady = true;
 }
+
+const SCORE_GAMES = ['matrix', 'elf'];
+const scoreGame = (v) => (SCORE_GAMES.includes(v) ? v : 'matrix');
 
 async function handleScores(request, env, url) {
   const origin = request.headers.get('Origin') || '';
@@ -1162,13 +1171,17 @@ async function handleScores(request, env, url) {
   }
 
   if (request.method === 'GET') {
+    const game = scoreGame(url.searchParams.get('game'));
     try {
       const { results } = await env.DB.prepare(
         `SELECT id, nickname, score, kills, wave, created_at
          FROM leaderboard
+         WHERE game = ?1
          ORDER BY score DESC, kills DESC, created_at ASC
          LIMIT 15`
-      ).all();
+      )
+        .bind(game)
+        .all();
       return json({ ok: true, scores: results || [] }, 200, cors);
     } catch (e) {
       return json({ ok: false, error: 'db_error' }, 500, cors);
@@ -1197,31 +1210,35 @@ async function handleScores(request, env, url) {
     const kills = Math.max(0, Math.min(99999, Math.floor(Number(body && body.kills) || 0)));
     const wave = Math.max(1, Math.min(999, Math.floor(Number(body && body.wave) || 1)));
     const country = (request.cf && request.cf.country) || '';
+    const game = scoreGame(body && body.game);
 
     if (score <= 0) return json({ ok: false, error: 'invalid_score' }, 400, cors);
 
     try {
       const ins = await env.DB.prepare(
-        `INSERT INTO leaderboard (nickname, score, kills, wave, country)
-         VALUES (?1, ?2, ?3, ?4, ?5)`
+        `INSERT INTO leaderboard (nickname, score, kills, wave, country, game)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)`
       )
-        .bind(nickname, score, kills, wave, country)
+        .bind(nickname, score, kills, wave, country, game)
         .run();
 
       const insertedId = ins && ins.meta ? ins.meta.last_row_id : null;
 
       const rankRow = await env.DB.prepare(
-        `SELECT COUNT(*) + 1 AS rank FROM leaderboard WHERE score > ?1`
+        `SELECT COUNT(*) + 1 AS rank FROM leaderboard WHERE game = ?1 AND score > ?2`
       )
-        .bind(score)
+        .bind(game, score)
         .first();
 
       const { results } = await env.DB.prepare(
         `SELECT id, nickname, score, kills, wave, created_at
          FROM leaderboard
+         WHERE game = ?1
          ORDER BY score DESC, kills DESC, created_at ASC
          LIMIT 15`
-      ).all();
+      )
+        .bind(game)
+        .all();
 
       return json(
         {
