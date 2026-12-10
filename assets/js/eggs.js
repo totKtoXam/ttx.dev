@@ -261,8 +261,8 @@
 
   /* ---------- 8. счётчик-игрушка ---------- */
   var counter, panel;
+  // значок виден всегда, даже до первой находки: подсказывает, что на сайте есть что искать
   function renderCounter(bump) {
-    if (!found.length) return;
     if (!counter) {
       counter = el('button', 'egg-counter');
       counter.type = 'button';
