@@ -210,6 +210,9 @@ export function handleService(request, env, url, svc) {
   </main>
 
   <footer class="footer"><div class="wrap"><p>© ${new Date().getUTCFullYear()} ttx.dev</p></div></footer>
+  <!-- аналитика: метки источника, Яндекс Метрика (номер в config.js) -->
+  <script src="/assets/js/config.js"></script>
+  <script src="/assets/js/analytics.js"></script>
 </body>
 </html>
 `;
