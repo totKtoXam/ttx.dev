@@ -2864,9 +2864,9 @@
     intro: [
       { img: 'p1', panels: [
         { r: [0.02, 0.03, 0.96, 0.48], ti: 0, fx: ['snow'] },
-        { r: [0.02, 0.47, 0.39, 0.50], ti: 0, b: [
-          { x: 0.03, y: 0.16, w: 120, tx: 0.28, ty: 0.36 },
-          { x: 0.5, y: 0.16, w: 110, tx: 0.62, ty: 0.34 }] },
+        { r: [0.02, 0.47, 0.39, 0.50], ti: 0, nocap: true, b: [
+          { x: 0.03, y: 0.08, w: 120, tx: 0.2, ty: 0.42 },
+          { x: 0.5, y: 0.4, w: 110, tx: 0.66, ty: 0.36 }] },
         { r: [0.37, 0.44, 0.31, 0.53], ti: 9, fx: ['glow'] },
         { r: [0.62, 0.37, 0.36, 0.60], ti: 1, fx: ['shake'], b: [{ x: 0.04, y: 0.04, w: 110, tx: 0.45, ty: 0.48, think: true }] },
       ] },
@@ -2897,7 +2897,7 @@
     ],
     cp2: [
       { img: 'p5', panels: [
-        { r: [0.02, 0.03, 0.45, 0.94], ti: 0, b: [{ x: 0.42, y: 0.05, w: 140, tx: 0.62, ty: 0.42 }] },
+        { r: [0.02, 0.03, 0.45, 0.94], ti: 0, b: [{ x: 0.3, y: 0.05, w: 140, tx: 0.6, ty: 0.42 }] },
         { r: [0.46, 0.03, 0.52, 0.94], ti: 1, fx: ['glow'], b: [
           { x: 0.04, y: 0.04, w: 100, tx: 0.24, ty: 0.3 },
           { x: 0.5, y: 0.04, w: 130, tx: 0.72, ty: 0.3 }] },
@@ -2906,9 +2906,9 @@
     l2: [
       { img: 'p6', panels: [
         { r: [0.02, 0.03, 0.32, 0.5], ti: 0, b: [{ x: 0.03, y: 0.04, w: 120, tx: 0.3, ty: 0.42, think: true }] },
-        { r: [0.32, 0.03, 0.33, 0.5], ti: 1, fx: ['glow'], b: [{ x: 0.04, y: 0.06, w: 110, tx: 0.3, ty: 0.4 }] },
+        { r: [0.32, 0.03, 0.33, 0.5], ti: 1, fx: ['glow'], b: [{ x: 0.06, y: 0.6, w: 110, tx: 0.3, ty: 0.45 }] },
         { r: [0.02, 0.5, 0.4, 0.47], ti: 2, fx: ['shake'], b: [{ x: 0.5, y: 0.08, w: 110, tx: 0.45, ty: 0.36 }] },
-        { r: [0.42, 0.03, 0.56, 0.94], ti: 3, fx: ['flash', 'shake'], b: [{ x: 0.04, y: 0.12, w: 160, tx: 0.62, ty: 0.03 }] },
+        { r: [0.42, 0.03, 0.56, 0.94], ti: 3, fx: ['flash', 'shake'], b: [{ x: 0.36, y: 0.1, w: 150, tx: 0.62, ty: 0.04 }] },
       ] },
     ],
     cp3: [
@@ -3071,8 +3071,9 @@
     }
     drawParticles();
 
-    if (pn) {
-      const r = stepRect(st);
+    const textPanels = pn ? [[pn, st.panel]] : (comic.all ? pg.panels.map((p2, i) => [p2, i]) : []);
+    textPanels.forEach(([pn, pi]) => {
+      const r = stepRect({ page: st.page, panel: pi });
       const toScr = (fx2, fy2) => [ox + (r.x + fx2 * r.w - cam.x) * cam.z, oy + (r.y + fy2 * r.h - cam.y) * cam.z];
       const u = clamp(Math.min(viewW, viewH * 1.6) / 520, 1, 2.1);
       const tx = comic.text[pn.ti] || { b: [] };
@@ -3094,7 +3095,8 @@
         bubble({ x: 0, y: 0, w: b.w || 150, tx: (tip[0] - pos[0]) / (u * pop), ty: (tip[1] - pos[1]) / (u * pop), think: b.think }, tx.b[b.t === undefined ? j : b.t], k);
         ctx.restore();
       });
-    }
+    });
+    if (comic.all) return;
 
     const total = comic.steps.length;
     for (let i = 0; i < total; i++) {
@@ -3543,6 +3545,7 @@
       state: () => ({ mode, levelIdx, clock, lives, meter, S, camX, viewW, viewH }),
       teleport(tx) { S.p.x = tx * TS; S.p.y = 0; },
       win: () => levelClear(),
+      page(id, k) { ui.intro.hidden = true; playComic(id, () => {}); comic.all = true; comic.si = comic.steps.findIndex((st) => st.page === k && st.panel < 0); comic.cam = null; comic.t = 9; },
       comic(id, n) { ui.intro.hidden = true; playComic(id, () => { mode = 'play'; }); if (comic.kind === 'page') { comic.si = n || 0; comic.cam = null; comic.t = 5; return comic.steps.length; } comic.shown = n === undefined ? comic.panels.length - 1 : n; comic.t = 5; },
       say(t) { say(null, t, 5); },
       manga(id, pages) { MANGA[id] = pages; preloadManga(); },
