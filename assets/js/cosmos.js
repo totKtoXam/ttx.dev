@@ -32,6 +32,12 @@ import * as THREE from 'three';
     warpEnergy: 0,
   };
 
+  // Ручки для пасхалок (assets/js/eggs.js): метель, гирлянда из звёзд, сугробы
+  const fx = window.TTX_COSMOS_FX = window.TTX_COSMOS_FX || {};
+  fx.blizzard = fx.blizzard || 0;   // 0..1, плавно меняет eggs.js
+  fx.garland = !!fx.garland;
+  // fx.onLand(x, r): если задан, снежинка, долетевшая до низа экрана, ложится в сугроб
+
   /* ---------- Three.js Cosmic Metaverse Engine ---------- */
   const renderer = new THREE.WebGLRenderer({
     canvas: webglCanvas,
@@ -647,7 +653,8 @@ import * as THREE from 'three';
 
   let snowflakes = [];
   function initSnowflakes() {
-    const count = Math.min(165, Math.max(70, Math.floor((canvasW * canvasH) / 9000)));
+    // вторая половина снежинок нужна только для метели (пасхалка), в обычном режиме рисуется первая
+    const count = 2 * Math.min(165, Math.max(70, Math.floor((canvasW * canvasH) / 9000)));
     snowflakes = Array.from({ length: count }, (_, i) => ({
       x: Math.random() * canvasW,
       y: Math.random() * canvasH,
@@ -780,22 +787,35 @@ import * as THREE from 'three';
     }
 
     for (const { x, y, n } of screenPts) {
-      const col = n.tone === 'gold' ? '236, 206, 118' : n.tone === 'violet' ? '176, 152, 255' : '152, 178, 255';
-      const alpha = 0.34 + Math.sin(n.phase) * 0.16;
+      let col = n.tone === 'gold' ? '236, 206, 118' : n.tone === 'violet' ? '176, 152, 255' : '152, 178, 255';
+      let alpha = 0.34 + Math.sin(n.phase) * 0.16;
+      if (fx.garland) {
+        const k = Math.floor(n.phase * 0.5 + bgTime * 2) % 4;
+        col = ['255, 92, 110', '255, 214, 92', '96, 232, 140', '120, 170, 255'][(k + 4) % 4];
+        alpha = 0.75 + Math.sin(n.phase * 3) * 0.25;
+      }
       ambientCtx.beginPath();
-      ambientCtx.arc(x, y, n.r * (0.7 + n.z * 0.28), 0, Math.PI * 2);
+      ambientCtx.arc(x, y, n.r * (0.7 + n.z * 0.28) * (fx.garland ? 1.8 : 1), 0, Math.PI * 2);
       ambientCtx.fillStyle = `rgba(${col}, ${alpha.toFixed(3)})`;
       ambientCtx.fill();
     }
 
     // Rich Winter Cosmic Snowfall drifting gently across the screen (dots + 6-ray frost crystals)
-    const wind = (state.smoothPX - 0.5) * 32;
-    for (const sf of snowflakes) {
+    const storm = fx.blizzard || 0;
+    const wind = (state.smoothPX - 0.5) * 32 + storm * 260;
+    const speed = 1 + storm * 3.2;
+    const shown = storm > 0 ? snowflakes.length : Math.round(snowflakes.length / 2);
+    for (let i = 0; i < shown; i++) {
+      const sf = snowflakes[i];
       if (animate) {
         sf.phase += dt * 1.4;
-        sf.y += sf.vy * dt;
+        sf.y += sf.vy * speed * dt;
         sf.x += (sf.vx + Math.sin(sf.phase) * 18 + wind * (sf.r / 3.2)) * dt;
-        if (sf.y > canvasH + 12) {
+        if (fx.onLand && sf.y > canvasH - 2) {
+          fx.onLand(sf.x, sf.r);
+          sf.y = -12;
+          sf.x = Math.random() * canvasW;
+        } else if (sf.y > canvasH + 12) {
           sf.y = -12;
           sf.x = Math.random() * canvasW;
         }

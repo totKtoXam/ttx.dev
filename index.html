@@ -114,7 +114,9 @@
   <main id="main">
     <section class="hero" id="top">
       <div class="wrap hero__intro">
-        <svg class="hero__art hero__art--santa" viewBox="-40 0 300 210" aria-hidden="true" focusable="false">
+        <div class="hero__art hero__art--box">
+          <div class="ny-timer" id="nyTimer" hidden></div>
+          <svg class="hero__art-svg hero__art--santa" viewBox="-40 0 300 210" aria-hidden="true" focusable="false">
           <g fill="none" stroke-linecap="round" stroke-linejoin="round">
             <!-- Decorated Christmas Tree next to Santa -->
             <g class="santa-tree">
@@ -196,6 +198,7 @@
             </g>
           </g>
         </svg>
+        </div>
         <h1 data-i18n="ui.hero.h1">Уберём рутину из&nbsp;вашего бизнеса</h1>
         <p class="lead" data-i18n="ui.hero.lead">Делаем CRM, личные кабинеты, Telegram-ботов и&nbsp;интеграции с&nbsp;1С под процессы вашей компании.</p>
         <ul class="facts" data-i18n="ui.hero.facts"><li><b>7+ лет</b> в&nbsp;разработке</li><li>Напрямую с&nbsp;разработчиком, без менеджеров</li><li>Первая версия за&nbsp;месяц</li></ul>
@@ -674,6 +677,7 @@
   <script src="assets/js/app.js"></script>
   <script type="module" src="assets/js/cosmos.js"></script>
   <script type="module" src="assets/js/matrix-game.js"></script>
+  <script src="assets/js/eggs.js" defer></script>
   <!-- Temporarily hidden: elf-surfer.js, doom-game.js -->
 </body>
 </html>
