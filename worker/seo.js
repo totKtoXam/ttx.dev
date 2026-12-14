@@ -12,7 +12,7 @@
  * Тексты meta повторяют meta.* из assets/js/i18n/*.js: при правке там поправьте и здесь.
  */
 
-import { serviceLinksHtml, servicesTitle, serviceSlugs } from './services.js';
+import { serviceLinksHtml, servicesTitle, serviceSlugs, serviceUrl } from './services.js';
 import PRE_RU from './prerender/ru.json';
 import PRE_KK from './prerender/kk.json';
 import PRE_EN from './prerender/en.json';
@@ -58,8 +58,16 @@ export function langFromQuery(url) {
   return null;
 }
 
+// Русская версия живёт на корне: / и /?lang=ru отдают один и тот же текст, поэтому
+// canonical и hreflang="ru" у неё всегда без ?lang=, иначе Google считает их копиями
+// и сам выбирает каноническую. ?lang=ru остаётся рабочим для переключателя языка.
+export function canonicalLang(l) {
+  return l && l.code !== 'ru' ? l : null;
+}
+
 function pageUrl(l) {
-  return SITE + '/?lang=' + l.url;
+  const c = canonicalLang(l);
+  return SITE + '/' + (c ? '?lang=' + c.url : '');
 }
 
 export function handleRobots() {
@@ -90,14 +98,16 @@ ${alternates}
     <changefreq>weekly</changefreq>
     <priority>${priority}</priority>
   </url>`;
-  const urls = [entry(SITE + '/', '1.0')].concat(Object.values(LANGS).map((l) => entry(pageUrl(l), '0.9')));
+  const urls = [entry(SITE + '/', '1.0')].concat(
+    Object.values(LANGS).filter(canonicalLang).map((l) => entry(pageUrl(l), '0.9'))
+  );
   for (const slug of serviceSlugs()) {
     const base = SITE + '/services/' + slug;
     const alt = Object.values(LANGS)
-      .map((l) => `    <xhtml:link rel="alternate" hreflang="${l.code}" href="${xmlEscape(base + '?lang=' + l.url)}"/>`)
+      .map((l) => `    <xhtml:link rel="alternate" hreflang="${l.code}" href="${xmlEscape(serviceUrl(slug, l))}"/>`)
       .concat(`    <xhtml:link rel="alternate" hreflang="x-default" href="${base}"/>`)
       .join('\n');
-    for (const loc of [base].concat(Object.values(LANGS).map((l) => base + '?lang=' + l.url))) {
+    for (const loc of [base].concat(Object.values(LANGS).filter(canonicalLang).map((l) => serviceUrl(slug, l)))) {
       urls.push(`  <url>\n    <loc>${xmlEscape(loc)}</loc>\n${alt}\n    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n  </url>`);
     }
   }
@@ -121,7 +131,7 @@ export async function handleHome(request, env, url) {
   if (!res.ok || !type.includes('text/html')) return res;
 
   const l = langFromQuery(url);
-  const canonical = l ? pageUrl(l) : SITE + '/';
+  const canonical = pageUrl(l);
 
   const setContent = (value) => ({ element(el) { el.setAttribute('content', value); } });
   const setHref = (value) => ({ element(el) { el.setAttribute('href', value); } });

@@ -4,12 +4,14 @@
  * Скриптов главной (калькулятор, игры, 3D) здесь нет, поэтому страницы лёгкие.
  */
 import { SERVICES, TIERS, UI } from './services-content.js';
-import { SITE, LANGS, langFromQuery } from './seo.js';
+import { SITE, LANGS, langFromQuery, canonicalLang } from './seo.js';
 
 const PATH = '/services/';
 
+// Русская версия без ?lang=, как и на главной (см. canonicalLang в seo.js).
 export function serviceUrl(slug, l) {
-  return SITE + PATH + slug + (l ? '?lang=' + l.url : '');
+  const c = canonicalLang(l);
+  return SITE + PATH + slug + (c ? '?lang=' + c.url : '');
 }
 
 export function findService(pathname) {

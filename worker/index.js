@@ -56,6 +56,8 @@ export default {
     }
     if (url.pathname === '/robots.txt') return handleRobots();
     if (url.pathname === '/sitemap.xml') return handleSitemap();
+    const legacy = legacyRedirect(request, url);
+    if (legacy) return legacy;
     if (url.pathname.startsWith('/services/') && (request.method === 'GET' || request.method === 'HEAD')) {
       const svc = findService(url.pathname);
       if (svc) return handleService(request, env, url, svc);
@@ -79,6 +81,27 @@ function canonicalRedirect(request, env, url) {
     status: 301,
     headers: { Location: `https://${host}${url.pathname}${url.search}`, 'Cache-Control': 'public, max-age=3600' },
   });
+}
+
+/* ---------- Старые адреса и дубли с косой чертой ---------- */
+
+// about/pricing/projects.html были отдельными страницами, теперь это разделы главной.
+// Раньше они отдавали HTML с noindex и JS-переходом, и Google записывал их в «запрещено noindex».
+// Настоящий 301 он понимает как переезд и переносит вес на главную.
+const LEGACY_PAGES = { about: 'about', pricing: 'pricing', projects: 'projects' };
+
+function legacyRedirect(request, url) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+  const page = url.pathname.match(/^\/(about|pricing|projects)(?:\.html|\/)?$/);
+  if (page) return redirect301(`/${url.search}#${LEGACY_PAGES[page[1]]}`);
+  // /services/crm/ и /services/crm отдавали одну страницу
+  const svc = url.pathname.match(/^(\/services\/[a-z0-9-]+)\/$/);
+  if (svc) return redirect301(svc[1] + url.search);
+  return null;
+}
+
+function redirect301(location) {
+  return new Response(null, { status: 301, headers: { Location: location, 'Cache-Control': 'public, max-age=86400' } });
 }
 
 /* ---------- Приём заявки с сайта (/api/brief) ---------- */
